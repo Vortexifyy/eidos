@@ -991,7 +991,7 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
                            : (bw_battle_view_active != NULL && bw_battle_view_active())) {
                 seen = 1;
             } else {
-                return EIDOS_FAST_FORWARD_MAX;
+                return EIDOS_FAST_FORWARD_X4;
             }
         }
     }
