@@ -54,7 +54,7 @@ static const char *const k_pad_icons[] = {
     "auto", "xbox360", "xboxone", "ps3", "ps4", "ps5", "switch", "gamecube", "steamdeck"
 };
 static const char *const k_fast_modes[] = { "hold", "toggle" };
-static const char *const k_fast_speeds[] = { "2x", "4x", "max" };
+static const char *const k_fast_speeds[] = { "2x", "3x", "4x" };
 static const char *const k_game_speeds[] = { "slow", "mid", "fast" };
 static const char *const k_game_onoff[] = { "on", "off" };
 static const char *const k_game_styles[] = { "shift", "set" };
