@@ -3293,7 +3293,7 @@ static void boot_frame(void *user)
      * 3D engine still works out every frame: a swap shows what was sent the
      * frame before, so a frame it skipped would show stale or empty.  A frame is
      * shown sooner when a display period (1/60 s) has passed, so the window
-     * keeps its frame rate at any speed, unlimited (left Shift+Tab) included.  Not
+     * keeps its frame rate at any speed up to the 4x cap.  Not
      * while the display capture is on: it reads the drawn frame back into
      * VRAM for the game. */
     {
