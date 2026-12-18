@@ -962,12 +962,12 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
      * F and Shift are legacy accelerators; both are capped at 4x. */
     if (p->fast_on) {
         const int speed = eidos_settings_get(EIDOS_OPT_FAST_SPEED);
-        int f = speed == 2 ? EIDOS_FAST_FORWARD_MAX : speed == 1 ? EIDOS_FAST_FORWARD_X4 : EIDOS_FAST_FORWARD;
+        int f = speed == 2 ? EIDOS_FAST_FORWARD_X4 : speed == 1 ? EIDOS_FAST_FORWARD_X3 : EIDOS_FAST_FORWARD;
 
         keys = SDL_GetKeyboardState(NULL);
         if (keys != NULL && (SDL_GetWindowFlags(p->window) & SDL_WINDOW_INPUT_FOCUS)) {
             if (keys[SDL_SCANCODE_LSHIFT]) {
-                f = EIDOS_FAST_FORWARD_MAX;
+                f = EIDOS_FAST_FORWARD_X4;
             } else if (keys[SDL_SCANCODE_F] && f < EIDOS_FAST_FORWARD_X4) {
                 f = EIDOS_FAST_FORWARD_X4;
             }
@@ -1003,7 +1003,7 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
         if (env < 0) {
             const char *v = getenv("EIDOS_FAST_FORWARD");
             env = (v == NULL || *v == '\0' || strcmp(v, "0") == 0) ? 1
-                : strcmp(v, "max") == 0 ? EIDOS_FAST_FORWARD_MAX
+                : strcmp(v, "max") == 0 ? EIDOS_FAST_FORWARD_X4
                 : strcmp(v, "4") == 0 ? EIDOS_FAST_FORWARD_X4
                 : EIDOS_FAST_FORWARD;
         }
