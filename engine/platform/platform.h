@@ -656,7 +656,6 @@ void eidos_platform_wait_frame(EidosPlatform *p);
 #define EIDOS_FAST_FORWARD     2
 #define EIDOS_FAST_FORWARD_X3  3
 #define EIDOS_FAST_FORWARD_X4  4
-#define EIDOS_FAST_FORWARD_MAX EIDOS_FAST_FORWARD_X4 /* legacy name; never unlimited */
 int  eidos_platform_fast_forward(const EidosPlatform *p);
 /* Whether fast forward is on after a pump: it was `on`, its control is `held` now and was `was_held` at the pump
  * before.  `toggle` (the setting Controls > Fast-forward mode): a new press turns it on or off; else it is on
@@ -674,7 +673,7 @@ void eidos_platform_fast_forward_lock(int locked);
 
 /* The interface covers the game while it jumps somewhere (the style
  * chooser's preview): eidos_platform_fast_forward answers
- * EIDOS_FAST_FORWARD_MAX meanwhile.  The caller sets it every frame. */
+ * EIDOS_FAST_FORWARD_X4 meanwhile.  The caller sets it every frame. */
 void eidos_platform_fast_hidden(int hidden);
 
 /* Monotonic nanoseconds since the platform was created. */
