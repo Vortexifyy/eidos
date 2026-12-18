@@ -30,8 +30,8 @@ jobs:
         id: meta
         shell: bash
         run: |
-          pin=$(sed -n 's/^set(EIDOS_ALETHEIA_PIN "\\([0-9a-f]*\\)").*/\\1/p' cmake/aletheia_pin.cmake)
-          version=$(sed -n 's/^project(eidos VERSION \\([0-9.]*\\).*/\\1/p' CMakeLists.txt)
+          pin=$(sed -n 's/^set(EIDOS_ALETHEIA_PIN "\([0-9a-f]*\)").*/\1/p' cmake/aletheia_pin.cmake)
+          version=$(sed -n 's/^project(eidos VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           test -n "$pin" && test -n "$version"
           echo "pin=$pin" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
