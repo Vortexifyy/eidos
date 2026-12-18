@@ -956,7 +956,7 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
         return 1;
     }
     if (g_fast_hidden) {
-        return EIDOS_FAST_FORWARD_MAX;
+        return EIDOS_FAST_FORWARD_X4;
     }
     /* On (eidos_platform_pump: its control held, or toggled): the selected 2x, 3x or 4x speed.
      * F and Shift are legacy accelerators; both are capped at 4x. */
