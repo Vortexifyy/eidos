@@ -56,7 +56,7 @@ eidos runs Pokémon Black and White natively (no emulator) on Windows, macOS, Li
 - **Single-Screen & Dual-Screen Modes:** Play in a unified widescreen window with adapted UI layouts for the overworld, battles, menus, and C-Gear/Pokédex apps, or use the classic dual-screen DS layout.
 - **Remaster Battles:** Battles take place directly in the surrounding overworld map, using hand-tuned camera placements across ~150 locations.
 - **Hardware-Accelerated 3D:** High-resolution internal rendering with fog, edge marking, and anti-aliasing. Uses OpenGL by default, with native backends for Direct3D 12, Metal, and Vulkan.
-- **Display & Speed Controls:** Native refresh-rate VSync, instant text, and fast-forward (`Tab` for 2× speed, `Tab + F` for 4×, `Left Shift + Tab` for uncapped, hold or toggle, rebindable).
+- **Display & Speed Controls:** Native refresh-rate VSync, instant text, and fast-forward (`Tab` at the selected 2×, 3× or 4× speed, with `F` or left Shift as a 4× boost; hold or toggle, rebindable).
 - **Input & Settings:** Remappable keyboard, gamepad, and touch controls, with the full Settings screen available from the in-game menu.
 - **Mod Support:** Built-in mod loader supporting file overrides, rule tweaks, and code mods (`docs/modding.md`). Install mods from the mod index via the launcher's **Mods** page or the in-game Mod Manager (`MODS` on the title menu).
 - **Saves & Versions:** Play Black and White from one install using the title menu's `VERSION` button, with separate profiles (saves and mods) for each version and unlimited save slots. The `SAVES` window imports and exports emulator-compatible `.sav` files, always adding imported saves to a new slot without overwriting existing ones.
@@ -156,7 +156,7 @@ Saves are stored in `profiles/Black/saves` and `profiles/White/saves` inside you
 | L | Q | R | E |
 | SELECT | Right Shift | Touch | Left click |
 
-**Shortcuts:** `Tab` (2× fast-forward), `Tab + F` (4× fast-forward), `Left Shift + Tab` (uncapped fast-forward), `Alt + Return` (fullscreen), `F12` (screenshot).
+**Shortcuts:** `Tab` (selected 2×/3×/4× fast-forward), `Tab + F` or `Left Shift + Tab` (4× fast-forward), `Alt + Return` (fullscreen), `F12` (screenshot).
 
 ## Community
 
