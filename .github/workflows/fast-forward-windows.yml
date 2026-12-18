@@ -1,0 +1,122 @@
+name: fast-forward Windows test build
+
+on:
+  push:
+    branches:
+      - feature/g1r-fast-forward-audio
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EIDOS_DEFAULT_RELAY: ${{ vars.EIDOS_DEFAULT_RELAY }}
+  EIDOS_SDL_CACHE: ${{ github.workspace }}/.cache/sdl
+  EIDOS_WAMR_CACHE: ${{ github.workspace }}/.cache/wamr
+  EIDOS_MBEDTLS_CACHE: ${{ github.workspace }}/.cache/mbedtls
+  EIDOS_WASM_CACHE: ${{ github.workspace }}/.cache/wasm
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read pinned aletheia revision and Eidos version
+        id: meta
+        shell: bash
+        run: |
+          pin=$(sed -n 's/^set(EIDOS_ALETHEIA_PIN "\\([0-9a-f]*\\)").*/\\1/p' cmake/aletheia_pin.cmake)
+          version=$(sed -n 's/^project(eidos VERSION \\([0-9.]*\\).*/\\1/p' CMakeLists.txt)
+          test -n "$pin" && test -n "$version"
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building Eidos $version against aletheia $pin"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Holon/aletheia
+          ref: ${{ steps.meta.outputs.pin }}
+          path: aletheia
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-python
+            zip
+            unzip
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: fast-forward-deps-windows-${{ hashFiles('tools/fetch_sdl.py', 'tools/fetch_wamr.py', 'tools/fetch_mbedtls.py', 'tools/fetch_wasm.py') }}
+
+      - name: Install pinned xPack MinGW-w64 GCC 14.2.0-1
+        run: |
+          zip=xpack-mingw-w64-gcc-14.2.0-1-win32-x64.zip
+          mkdir -p .cache/gcc
+          if [ ! -d .cache/gcc/xpack-mingw-w64-gcc-14.2.0-1 ]; then
+            curl -sSfL -o "$zip" \
+              "https://github.com/xpack-dev-tools/mingw-w64-gcc-xpack/releases/download/v14.2.0-1/$zip"
+            echo "d9f73bb51ada5ae0ac49277c91815ee0334c8096614d6ced1828fd864712ce73  $zip" | sha256sum -c -
+            unzip -q "$zip" -d .cache/gcc
+            rm "$zip"
+          fi
+          .cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin/x86_64-w64-mingw32-gcc --version | head -1
+
+      - name: Fetch pinned build dependencies
+        run: |
+          python tools/fetch_sdl.py --flavor mingw
+          python tools/fetch_wamr.py
+          python tools/fetch_mbedtls.py
+          gcc_bin="$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin"
+          CC="$gcc_bin/x86_64-w64-mingw32-gcc.exe" CXX="$gcc_bin/x86_64-w64-mingw32-g++.exe" \
+            python tools/fetch_wasm.py
+
+      - name: Prepare ROM-free build placeholders
+        run: python tools/package_release.py placeholders --aletheia-root aletheia
+
+      - name: Configure native tests
+        run: |
+          gcc_bin="$(cygpath -m "$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin")"
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_C_COMPILER="$gcc_bin/i686-w64-mingw32-gcc.exe" \
+            -DCMAKE_RC_COMPILER="$gcc_bin/i686-w64-mingw32-windres.exe" \
+            -DCMAKE_C_FLAGS="-O2 -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fno-omit-frame-pointer" \
+            -DALETHEIA_ROOT="$(cygpath -m "$PWD/aletheia")" \
+            -DBW_DATA_ROOT="$(cygpath -m "$PWD/no-game-data/extract/data")"
+
+      - name: Build native tests
+        run: cmake --build build
+
+      - name: Run native tests
+        run: ctest --test-dir build --output-on-failure -j 4
+
+      - name: Build Windows game
+        run: |
+          gcc_bin="$(cygpath -m "$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin")"
+          python tools/build64.py --build-dir build64 --release \
+            --aletheia-root "$(cygpath -m "$PWD/aletheia")" \
+            --data-root "$(cygpath -m "$PWD/no-game-data/extract/data")" \
+            --cc "$gcc_bin/x86_64-w64-mingw32-gcc.exe" \
+            --relay "$EIDOS_DEFAULT_RELAY"
+
+      - name: Package portable Windows build
+        run: |
+          python tools/package_release.py windows --build-dir build64/host \
+            --version "${{ steps.meta.outputs.version }}-ff-test" --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eidos-windows-fast-forward-test
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
