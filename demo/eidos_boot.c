@@ -2401,15 +2401,17 @@ static void boot_window_open(BootRun *run)
 }
 
 /*
- * Sound, clocked by the device.  The game's sound driver (sdk/arm7/snd.c)
- * is the ARM7's, driven by the game thread through the PXI: rendering it
- * from SDL's audio thread would race the game.  So it renders here, on the
- * frame thread, in fixed chunks, and the device's queue is kept filled to a
- * fixed latency (AUDIO_LATENCY_FRAMES, about 70 ms).  A frame that runs late
- * finds the queue shorter and renders more chunks to catch up, so the device
- * never runs dry for a late frame; a frame that is early finds it full and
- * renders none.  The driver's clock follows what the device plays, so the
- * sound neither drifts nor stutters in bursts when the game runs slow.
+ * Sound, clocked by the device at every game speed.  The game's sound
+ * driver (sdk/arm7/snd.c) is the ARM7's, driven by the game thread through
+ * the PXI: rendering it from SDL's audio thread would race the game.  So it
+ * renders here, on the frame thread, in fixed chunks, and the device's queue
+ * is kept filled to a fixed latency (AUDIO_LATENCY_FRAMES, about 70 ms).
+ * A frame that runs late finds the queue shorter and renders more chunks to
+ * catch up; a frame that is early finds it full and renders none.  Fast
+ * forward changes how quickly game frames execute, not how quickly this
+ * audio queue is consumed.  This keeps music and individual sound effects
+ * at their normal sample rate, tempo and pitch instead of rendering a
+ * sped-up stream and discarding the excess.
  */
 #define AUDIO_CHUNK_FRAMES   256u
 #define AUDIO_LATENCY_FRAMES 2304u     /* 70 ms at 32768 Hz */
@@ -2429,28 +2431,6 @@ static void boot_audio_push(BootRun *run)
     }
 }
 
-/*
- * Fast forward's sound: every frame's share is rendered, so the music and
- * the effects advance with the game, and queued while the device holds less
- * than the latency.  The device plays without a gap; what it cannot take in
- * real time is dropped.
- */
-static void boot_audio_fast(BootRun *run)
-{
-    static s16 buf[2u * 1024u];
-    u32 n = boot_audio_frames(run);
-
-    if (n > 1024u) {
-        n = 1024u;
-    }
-    bw_snd_render(buf, n);
-    if (eidos_ui_quiet()) {
-        return;         /* the interface covers a jump in the game: not heard */
-    }
-    if (eidos_platform_audio_queued(run->plat) < AUDIO_LATENCY_FRAMES) {
-        eidos_platform_queue_audio(run->plat, buf, n);
-    }
-}
 #endif
 
 /* ------------------------------------------------------------------ */
@@ -3445,9 +3425,9 @@ static void boot_frame(void *user)
         }
         audio_device = eidos_platform_audio_open(run->plat);
         t_ph = eidos_prof_begin();
-        if (audio_device && speed > 1) {
-            boot_audio_fast(run);
-        } else if (audio_device) {
+        if (audio_device) {
+            /* Audio follows wall-clock device consumption, not game-frame
+             * count.  This is deliberately the same path at 1x through 4x. */
             boot_audio_push(run);
         }
         eidos_prof_end(EIDOS_PROF_AUDIO, t_ph);
