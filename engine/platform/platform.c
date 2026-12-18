@@ -958,9 +958,8 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
     if (g_fast_hidden) {
         return EIDOS_FAST_FORWARD_MAX;
     }
-    /* On (eidos_platform_pump: its control held, or toggled): the setting's speed; on the keyboard F held is at
-     * least four times and left Shift as fast as the host can, as they were with Tab before the control could be
-     * bound. */
+    /* On (eidos_platform_pump: its control held, or toggled): the selected 2x, 3x or 4x speed.
+     * F and Shift are legacy accelerators; both are capped at 4x. */
     if (p->fast_on) {
         const int speed = eidos_settings_get(EIDOS_OPT_FAST_SPEED);
         int f = speed == 2 ? EIDOS_FAST_FORWARD_MAX : speed == 1 ? EIDOS_FAST_FORWARD_X4 : EIDOS_FAST_FORWARD;
@@ -996,8 +995,8 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
             }
         }
     }
-    /* EIDOS_FAST_FORWARD=1 holds Tab down for a whole run, =4 Tab and F,
-     * =max left Shift and Tab (tests, timing). */
+    /* EIDOS_FAST_FORWARD=1 holds Tab down for a whole run; =4 is the cap.
+     * Legacy =max is accepted as 4 for existing test scripts. */
     {
         static int env = -1;
 
@@ -1100,8 +1099,7 @@ void eidos_platform_wait_frame(EidosPlatform *p)
             return;
         }
     }
-    /* Fast forward: the period is the factor times shorter (with
-     * EIDOS_FAST_FORWARD_MAX the host is always behind, so it never waits). */
+    /* Fast forward: the period is the selected factor times shorter. */
     ff = eidos_platform_fast_forward(p);
     pacer_vsync(p, ff);
     if (p->vsync_on) {
