@@ -121,8 +121,7 @@ enum {
                                        default), 1 toggle: on from one press
                                        to the next (platform.h)            */
     EIDOS_OPT_FAST_SPEED,           /* fast forward's speed: 0 twice (the
-                                       default), 1 four times, 2 as fast as
-                                       the host can                        */
+                                       default), 1 three times, 2 four times */
     EIDOS_OPT_BATTLE_PREPARE,       /* hidden: the title menu's question about the
                                        battle models (engine/ui/recipe_title.c):
                                        0 not asked yet, 1 prepared, 2 skipped */
