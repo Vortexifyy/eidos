@@ -654,8 +654,9 @@ void eidos_platform_wait_frame(EidosPlatform *p);
  * one of the three while fast forward is on, 1 otherwise (and with no window).  eidos_platform_wait_frame paces
  * by it. */
 #define EIDOS_FAST_FORWARD     2
+#define EIDOS_FAST_FORWARD_X3  3
 #define EIDOS_FAST_FORWARD_X4  4
-#define EIDOS_FAST_FORWARD_MAX 1000
+#define EIDOS_FAST_FORWARD_MAX EIDOS_FAST_FORWARD_X4 /* legacy name; never unlimited */
 int  eidos_platform_fast_forward(const EidosPlatform *p);
 /* Whether fast forward is on after a pump: it was `on`, its control is `held` now and was `was_held` at the pump
  * before.  `toggle` (the setting Controls > Fast-forward mode): a new press turns it on or off; else it is on
