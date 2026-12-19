@@ -17,7 +17,7 @@
 #define CREATE_PERSONAL_RND 0x020186C8u
 
 typedef void *(*SlotOriginalFn)(unsigned int region, unsigned int addr);
-typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, int form,
+typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
                                    int gender_mode, int gender_ratio,
                                    int shiny_mode);
 
@@ -78,7 +78,7 @@ static int roll_shiny(void)
     return (g_services->rand_next() % denominator) == 0u;
 }
 
-u32 gen5_create_personal_rnd(u32 ot_id, int species, int form,
+u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
                              int gender_mode, int gender_ratio,
                              int shiny_mode)
 {
