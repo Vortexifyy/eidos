@@ -107,7 +107,7 @@ static u32 set_shiny_state(u32 ot_id, u32 personality, int shiny)
     u32 low = personality & 0xFFFFu;
     u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
     u32 high = low ^ key ^ (shiny ? 0u : 8u);
-    return (personality & 0xFFFF0000u) | (high << 16);
+    return (personality & 0x0000FFFFu) | (high << 16);
 }
 
 static void remember_generated(u32 ot_id, int species, u32 personality)
