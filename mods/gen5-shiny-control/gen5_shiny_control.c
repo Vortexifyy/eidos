@@ -82,7 +82,7 @@ static void trace_starter(const char *stage, u32 species, u32 ot_id,
                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                                (LPCSTR)trace_starter, &module) &&
             GetModuleFileNameA(module, path, MAX_PATH) != 0) {
-            char *slash1 = strrchr(path, '\\\\');
+            char *slash1 = strrchr(path, '\\');
             char *slash2 = strrchr(path, '/');
             char *slash = slash1;
             if (slash2 != NULL && (slash == NULL || slash2 > slash)) slash = slash2;
