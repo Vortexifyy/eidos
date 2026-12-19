@@ -28,8 +28,8 @@ typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
 typedef void *(*CreateMonFn)(u16 species, u16 level, u64 ot_id, u16 heap_id);
 typedef void (*SetupPartyParamExFn)(void *mon, u16 species, u16 level,
                                     u64 ot_id, u32 ivs, u64 personality);
-typedef u32 (*GetPartyValueFn)(void *mon, u32 field, u64 arg);
-typedef void (*SetPartyValueFn)(void *mon, u32 field, u64 value);
+typedef u32 (*GetPartyValueFn)(void *mon, u32 field, u32 arg);
+typedef void (*SetPartyValueFn)(void *mon, u32 field, u32 value);
 
 static const BwModServices *g_services;
 
@@ -208,7 +208,7 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
         int shiny = roll_shiny();
         if (shiny > 0 || (shiny == 0 && is_shiny(trainer_id, pid))) {
             set_value(mon, BW_MON_FIELD_PERSONALITY,
-                      (u64)set_shiny_state(trainer_id, pid, shiny));
+                      set_shiny_state(trainer_id, pid, shiny));
         }
     }
     return mon;
