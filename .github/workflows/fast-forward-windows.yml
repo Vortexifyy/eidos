@@ -123,12 +123,27 @@ jobs:
           cp mods/gen5-shiny-control/eidos_mod.txt dist/gen5-shiny-control/
           cp mods/gen5-shiny-control/settings.txt dist/gen5-shiny-control/
           cp mods/gen5-shiny-control/README.md dist/gen5-shiny-control/
-          (cd dist && zip -qr gen5-shiny-control-windows.zip gen5-shiny-control)
 
       - name: Package portable Windows build
         run: |
           python tools/package_release.py windows --build-dir build64/host \
             --version "${{ steps.meta.outputs.version }}-ff-test" --out dist
+
+      - name: Add the mod to the same Windows download
+        run: |
+          python - <<'PY'
+          import os
+          import zipfile
+          archive = next(name for name in os.listdir("dist")
+                         if name.startswith("eidos-standalone-") and name.endswith("-windows.zip"))
+          root = "dist/gen5-shiny-control"
+          with zipfile.ZipFile(os.path.join("dist", archive), "a", zipfile.ZIP_DEFLATED) as package:
+              for directory, _, files in os.walk(root):
+                  for filename in files:
+                      source = os.path.join(directory, filename)
+                      relative = os.path.relpath(source, root).replace(os.sep, "/")
+                      package.write(source, "mods/gen5-shiny-control/" + relative)
+          PY
 
       - name: Generate SHA-256 checksum
         shell: bash
