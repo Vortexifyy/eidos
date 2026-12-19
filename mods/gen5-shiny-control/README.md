@@ -7,8 +7,8 @@ Native Eidos mod for the pinned Pokemon Black/White ARM9 build.
 - `POKE_TOOL_CreatePersonalRnd` covers paths that use the game's dedicated personality generator, including wild and scripted encounters.
 - `POKE_TOOL_SetupPartyParamEx` is the central final party-record setup path for supplied personalities. It covers fixed-personality gifts/scripts and daycare eggs; the daycare egg's final personality is supplied here after the vanilla Masuda-method rerolls.
 - `POKE_TOOL_Create` is covered for paths that request a fresh random personality through the game's sentinel. The generated record is adjusted immediately after creation.
-- Explicit force-shiny requests are preserved, and the generator's forced-non-shiny mode is lifted for the eight known shiny-locked obtainable Black/White species: Victini, Zorua, Zoroark, Reshiram, Zekrom, Keldeo, Meloetta and Genesect.
-- The hand-off from `CreatePersonalRnd` to final record setup is tracked so the configured odds are not rolled twice.
+- Explicit force-shiny requests are preserved, and the generator's forced-non-shiny mode is lifted for the 14 known shiny-locked obtainable Black/White species: Munchlax, Rotom, Victini, Cottonee, Petilil, Basculin, Zorua, Zoroark, Emolga, Reshiram, Zekrom, Keldeo, Meloetta and Genesect. This includes the six NPC-trade gifts, the Zorua/Zoroark event encounters, the two version mascot legends, Victini, and the three Mythical event gifts.
+- The hand-off from `CreatePersonalRnd` to final record setup is tracked so the configured odds are not rolled twice. When a supplied PID must be made shiny or non-shiny, the helper searches for a replacement that retains its gender byte and ability slot and normally retains its nature; a very small set of PID/OT combinations has no exact nature-preserving candidate.
 - Existing party/box Pokemon are not rewritten when the setting changes.
 
 Masuda-method breeding retains its original extra personality attempts; the configured odds are additionally applied to the final egg personality if those attempts did not produce a shiny.
