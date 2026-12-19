@@ -66,37 +66,6 @@ static u32 odds_denominator(void)
     return denominators[choice];
 }
 
-/* Species with known forced-non-shiny creation paths in Black/White:
- * NPC trades, story/static encounters, and obtainable Mystery Gift events.
- * This is intentionally a species allowlist: other force-non-shiny script
- * requests keep their original behavior. */
-static int is_black_white_shiny_locked_species(int species)
-{
-    switch (species) {
-    case 446: /* Munchlax - NPC trade */
-    case 479: /* Rotom - NPC trade */
-    case 150: /* Mewtwo - Mystery Gift */
-    case 491: /* Darkrai - Mystery Gift */
-    case 494: /* Victini - Liberty Garden */
-    case 546: /* Cottonee - NPC trade */
-    case 548: /* Petilil - NPC trade */
-    case 550: /* Basculin - NPC trade */
-    case 570: /* Zorua - event Celebi gift */
-    case 571: /* Zoroark - event legendary-beast encounter */
-    case 616: /* Shelmet - Mystery Gift */
-    case 587: /* Emolga - NPC trade */
-    case 588: /* Karrablast - Mystery Gift */
-    case 643: /* Reshiram */
-    case 644: /* Zekrom */
-    case 647: /* Keldeo - event gift */
-    case 648: /* Meloetta - event gift */
-    case 649: /* Genesect - event gift */
-        return 1;
-    default:
-        return 0;
-    }
-}
-
 static int roll_shiny(void)
 {
     u32 denominator = odds_denominator();
@@ -155,7 +124,7 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
     /* Apply selected odds to ordinary rolls, and lift the game's forced
      * non-shiny mode only for the documented obtainable BW lock species. */
     if (shiny_mode == 2 ||
-        (shiny_mode == 0 && is_black_white_shiny_locked_species(species))) {
+        (shiny_mode == 0 && gen5_logic_is_overridable_species(species))) {
         {
             int shiny = roll_shiny();
             if (shiny >= 0) {
@@ -206,7 +175,7 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
      * Only lift that path for the known BW lock species; ordinary constructors
      * still receive the configurable odds. */
     if (ot_id == 0xFFFFFFFF00000000ull &&
-        !is_black_white_shiny_locked_species((int)species)) {
+        !gen5_logic_is_overridable_species((int)species)) {
         return mon;
     }
 
@@ -236,7 +205,7 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
     u32 pid = (u32)personality;
     const u64 random_personality = 0xFFFFFFFF00000000ull;
     const u64 random_nonshiny_ot = 0xFFFFFFFF00000000ull;
-    int locked = is_black_white_shiny_locked_species((int)species);
+    int locked = gen5_logic_is_overridable_species((int)species);
 
     if (original == NULL) {
         return;

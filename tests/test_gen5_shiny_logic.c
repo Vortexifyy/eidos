@@ -6,6 +6,16 @@ typedef uint32_t u32;
 int main(void)
 {
     u32 ot, pid, checks = 0, nature_fallbacks = 0;
+    /* BW's three starter choices must be eligible for the odds override
+     * when their creation script requests a forced non-shiny PID. */
+    if (!gen5_logic_is_overridable_species(495) ||
+        !gen5_logic_is_overridable_species(498) ||
+        !gen5_logic_is_overridable_species(501) ||
+        gen5_logic_is_overridable_species(1) ||
+        gen5_logic_is_overridable_species(386)) {
+        fprintf(stderr, "BW obtainable-species allowlist failed\n");
+        return 1;
+    }
     for (ot = 0; ot < 65536u; ot += 1021u) {
         for (pid = 0; pid < 0x1000000u; pid += 7919u) {
             u32 shiny = gen5_logic_set_shiny(ot, pid, 1);

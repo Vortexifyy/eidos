@@ -2,6 +2,39 @@
 #define GEN5_SHINY_LOGIC_H
 
 /* Shared, pure Gen 5 PID logic. */
+
+/* Species whose normal Black/White creation paths may request a forced
+ * non-shiny PID but which are legitimately obtainable by the player.
+ * This includes the three starter choices: Snivy, Tepig and Oshawott. */
+static int gen5_logic_is_overridable_species(int species)
+{
+    switch (species) {
+    case 446: /* Munchlax - NPC trade */
+    case 479: /* Rotom - NPC trade */
+    case 150: /* Mewtwo - Mystery Gift */
+    case 491: /* Darkrai - Mystery Gift */
+    case 494: /* Victini - Liberty Garden */
+    case 495: /* Snivy - starter */
+    case 498: /* Tepig - starter */
+    case 501: /* Oshawott - starter */
+    case 546: /* Cottonee - NPC trade */
+    case 548: /* Petilil - NPC trade */
+    case 550: /* Basculin - NPC trade */
+    case 570: /* Zorua - event Celebi gift */
+    case 571: /* Zoroark - event legendary-beast encounter */
+    case 587: /* Emolga - NPC trade */
+    case 588: /* Karrablast - Mystery Gift */
+    case 616: /* Shelmet - Mystery Gift */
+    case 643: /* Reshiram */
+    case 644: /* Zekrom */
+    case 647: /* Keldeo - event gift */
+    case 648: /* Meloetta - event gift */
+    case 649: /* Genesect - event gift */
+        return 1;
+    default:
+        return 0;
+    }
+}
 static int gen5_logic_is_shiny(u32 ot_id, u32 personality)
 {
     u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
