@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/g1r-fast-forward-audio
+      - feature/gen5-shiny-odds-locks
     tags:
       - 'g1r-audio-ff-*'
   workflow_dispatch:
@@ -110,6 +111,19 @@ jobs:
             --data-root "$(cygpath -m "$PWD/no-game-data/extract/data")" \
             --cc "$gcc_bin/x86_64-w64-mingw32-gcc.exe" \
             --relay "$EIDOS_DEFAULT_RELAY"
+
+      - name: Build Gen 5 shiny-control mod (Windows DLL)
+        run: |
+          gcc_bin="$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin"
+          mkdir -p dist/gen5-shiny-control
+          "$gcc_bin/x86_64-w64-mingw32-gcc.exe" -std=c99 -O2 -Wall -Wextra -Werror \\
+            -shared -I sdk \\
+            mods/gen5-shiny-control/gen5_shiny_control.c \\
+            -o dist/gen5-shiny-control/gen5_shiny_control.dll
+          cp mods/gen5-shiny-control/eidos_mod.txt dist/gen5-shiny-control/
+          cp mods/gen5-shiny-control/settings.txt dist/gen5-shiny-control/
+          cp mods/gen5-shiny-control/README.md dist/gen5-shiny-control/
+          (cd dist && zip -qr gen5-shiny-control-windows.zip gen5-shiny-control)
 
       - name: Package portable Windows build
         run: |
