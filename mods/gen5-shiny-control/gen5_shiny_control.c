@@ -67,8 +67,7 @@ static u32 odds_denominator(void)
 }
 
 /* Species with known forced-non-shiny creation paths in Black/White:
- * six NPC trades, the Zorua/Zoroark event encounters, Victini and the
- * version mascot legends, plus the three Gen 5 Mythical event gifts.
+ * NPC trades, story/static encounters, and obtainable Mystery Gift events.
  * This is intentionally a species allowlist: other force-non-shiny script
  * requests keep their original behavior. */
 static int is_black_white_shiny_locked_species(int species)
@@ -76,13 +75,17 @@ static int is_black_white_shiny_locked_species(int species)
     switch (species) {
     case 446: /* Munchlax - NPC trade */
     case 479: /* Rotom - NPC trade */
+    case 150: /* Mewtwo - Mystery Gift */
+    case 491: /* Darkrai - Mystery Gift */
     case 494: /* Victini - Liberty Garden */
     case 546: /* Cottonee - NPC trade */
     case 548: /* Petilil - NPC trade */
     case 550: /* Basculin - NPC trade */
     case 570: /* Zorua - event Celebi gift */
     case 571: /* Zoroark - event legendary-beast encounter */
+    case 616: /* Shelmet - Mystery Gift */
     case 587: /* Emolga - NPC trade */
+    case 588: /* Karrablast - Mystery Gift */
     case 643: /* Reshiram */
     case 644: /* Zekrom */
     case 647: /* Keldeo - event gift */
@@ -150,7 +153,7 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
     }
 
     /* Apply selected odds to ordinary rolls, and lift the game's forced
-     * non-shiny mode only for the eight known BW shiny-locked species. */
+     * non-shiny mode only for the documented obtainable BW lock species. */
     if (shiny_mode == 2 ||
         (shiny_mode == 0 && is_black_white_shiny_locked_species(species))) {
         {
