@@ -298,16 +298,6 @@
       ]
     },
     {
-      "address": "0x0201862C",
-      "name": "POKE_TOOL_AdjustPersonalRnd",
-      "region": "arm9",
-      "events": [],
-      "prototype": "unsigned int POKE_TOOL_AdjustPersonalRnd(unsigned int, unsigned short, unsigned short, unsigned char, unsigned char, int)",
-      "signature": "unsigned int (unsigned int, unsigned short, unsigned short, unsigned char, unsigned char, int)",
-      "aletheia_name": "POKE_TOOL_AdjustPersonalRnd",
-      "aliases": []
-    },
-    {
       "address": "0x020186C8",
       "name": "POKE_TOOL_CreatePersonalRnd",
       "region": "arm9",
