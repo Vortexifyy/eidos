@@ -39,6 +39,8 @@ static int g_pending_valid;
 static u32 g_pending_ot;
 static u32 g_pending_personality;
 static int g_pending_species;
+static void *g_last_setup_mon;
+static int g_last_setup_valid;
 
 static SlotOriginalFn slot_original(void)
 {
@@ -189,11 +191,17 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
     if (original == NULL) {
         return NULL;
     }
+    g_last_setup_valid = 0;
     mon = original(species, level, ot_id, heap_id);
     if (mon == NULL || get_value == NULL || set_value == NULL) {
         return mon;
     }
 
+    if (g_last_setup_valid && g_last_setup_mon == mon) {
+        g_last_setup_valid = 0;
+        return mon;
+    }
+    g_last_setup_valid = 0;
     trainer_id = get_value(mon, BW_MON_FIELD_OT_ID, 0);
     pid = get_value(mon, BW_MON_FIELD_PERSONALITY, 0);
     {
@@ -218,30 +226,70 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
         : NULL;
     u32 trainer_id = (u32)ot_id;
     u32 pid = (u32)personality;
+    const u64 random_personality = 0xFFFFFFFF00000000ull;
+    const u64 random_nonshiny_ot = 0xFFFFFFFF00000000ull;
+    int locked = is_black_white_shiny_locked_species((int)species);
 
     if (original == NULL) {
         return;
     }
 
-    /* The game's random-personality sentinel is resolved inside the original
-     * setup routine; leave it intact. POKE_TOOL_Create's post-creation hook
-     * applies the configured odds after that draw. */
-    if (personality == 0xFFFFFFFF00000000ull) {
-        original(mon, species, level, ot_id, ivs, personality);
-        return;
-    }
-
-    /* CreatePersonalRnd already made this exact PID according to the chosen
-     * odds (including explicit shiny requests); do not apply the roll twice. */
-    if (!consume_generated(trainer_id, (int)species, pid) &&
-        !is_shiny(trainer_id, pid)) {
+    /* A normal personality sentinel is handled here when the OT id is
+     * already known. For a locked species, replace the game's special
+     * non-shiny OT sentinel with a random OT id so the lock can be lifted. */
+    if (personality == random_personality) {
+        if (ot_id == random_nonshiny_ot) {
+            if (!locked || g_services == NULL || g_services->rand_next == NULL) {
+                original(mon, species, level, ot_id, ivs, personality);
+                g_last_setup_mon = mon;
+                g_last_setup_valid = 1;
+                return;
+            }
+            trainer_id = g_services->rand_next();
+            ot_id = trainer_id;
+        }
+        pid = gen5_create_personal_rnd(trainer_id, (int)species, 0, 2, 0, 2);
+        (void)consume_generated(trainer_id, (int)species, pid);
+        personality = (u64)pid;
+    } else if (ot_id == random_nonshiny_ot && locked) {
+        /* This is the game's explicit shiny-lock route: keep the fixed PID
+         * when the selected roll fails, but replace the synthetic OT id with
+         * a random one when it succeeds. */
         int shiny = roll_shiny();
-        if (shiny > 0) {
-            pid = set_shiny_state(trainer_id, pid, 1);
-            personality = (personality & 0xFFFFFFFF00000000ull) | pid;
+        if (shiny > 0 && g_services != NULL && g_services->rand_next != NULL) {
+            trainer_id = g_services->rand_next();
+            ot_id = trainer_id;
+            pid = gen5_create_personal_rnd(trainer_id, (int)species, 0, 2, 0, 1);
+            (void)consume_generated(trainer_id, (int)species, pid);
+            personality = (u64)pid;
+        } else {
+            trainer_id = pid + 1u;
+            while (is_shiny(trainer_id, pid)) {
+                trainer_id++;
+            }
+            ot_id = trainer_id;
+        }
+    } else if (ot_id != random_nonshiny_ot) {
+        trainer_id = (u32)ot_id;
+
+        /* CreatePersonalRnd already applied the selected odds (and explicit
+         * force-shiny requests must stay shiny). Other supplied, non-shiny
+         * personalities get one creation-time chance; a failed roll leaves
+         * their original PID, nature and other PID-derived traits intact. */
+        if (!consume_generated(trainer_id, (int)species, pid) &&
+            !is_shiny(trainer_id, pid)) {
+            int shiny = roll_shiny();
+            if (shiny > 0) {
+                pid = gen5_create_personal_rnd(trainer_id, (int)species,
+                                               0, 2, 0, 1);
+                (void)consume_generated(trainer_id, (int)species, pid);
+                personality = (u64)pid;
+            }
         }
     }
 
+    g_last_setup_mon = mon;
+    g_last_setup_valid = 1;
     original(mon, species, level, ot_id, ivs, personality);
 }
 
@@ -252,6 +300,8 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
     }
     g_services = host->services;
     g_pending_valid = 0;
+    g_last_setup_valid = 0;
+    g_last_setup_mon = NULL;
     if (g_services->rand_seed != NULL) {
         g_services->rand_seed((u64)GetTickCount64());
     }
@@ -266,4 +316,6 @@ void eidos_mod_stop(void *mod_state)
     (void)mod_state;
     g_services = NULL;
     g_pending_valid = 0;
+    g_last_setup_valid = 0;
+    g_last_setup_mon = NULL;
 }
