@@ -448,6 +448,16 @@
       "aliases": []
     },
     {
+      "address": "0x0202A4B4",
+      "name": "TR_TOOL_BuildParty",
+      "region": "arm9",
+      "events": [],
+      "prototype": "void TR_TOOL_BuildParty(unsigned int, void *, unsigned short)",
+      "signature": "void (unsigned int, void *, unsigned short)",
+      "aletheia_name": "TR_TOOL_BuildParty",
+      "aliases": []
+    },
+    {
       "address": "0x0202E8CC",
       "name": "COMM_PLAYER_SUPPORT_SetSeason",
       "region": "arm9",
