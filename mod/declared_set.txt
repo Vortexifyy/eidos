@@ -61,6 +61,7 @@
 0x0202627C	GAME_COMM_Update	arm9	
 0x02026388	GAME_COMM_CallHandler	arm9	
 0x020263B0	GAME_COMM_CallKindNotify	arm9	
+0x0202A4B4	TR_TOOL_BuildParty	arm9	
 0x0202E8CC	COMM_PLAYER_SUPPORT_SetSeason	arm9	season.change
 0x02059F6C	DWC_InitForProduction	arm9	
 0x02059FA8	DWCi_Init	arm9	

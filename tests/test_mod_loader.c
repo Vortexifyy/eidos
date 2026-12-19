@@ -391,12 +391,32 @@ static void clean_tree(const char *library)
 /* The test                                                            */
 /* ------------------------------------------------------------------ */
 
+/* Exercise the real hook chain with a fake trainer builder. The trainer
+ * constructor must receive its original non-shiny OT sentinel and PID. */
+static u64 t_trainer_ot, t_trainer_pid;
+static unsigned int t_trainer_setup_calls;
+typedef void (*TSetupFn)(void *, u16, u16, u64, u32, u64);
+typedef void (*TTrainerFn)(u32, void *, u16);
+static void t_setup_original(void *mon, u16 species, u16 level, u64 ot, u32 ivs, u64 pid)
+{
+    (void)mon; (void)species; (void)level; (void)ivs;
+    t_trainer_ot = ot;
+    t_trainer_pid = pid;
+    ++t_trainer_setup_calls;
+}
+static void t_trainer_original(u32 id, void *party, u16 heap)
+{
+    TSetupFn fn = (TSetupFn)bw_mod_slot_lookup(0xFFFFFFFFu, 0x02017588u);
+    (void)id; (void)party; (void)heap;
+    if (fn != NULL) fn(NULL, 495, 5, 0xFFFFFFFF00000000ULL, 0, 0x12345678u);
+}
+
 int main(int argc, char **argv)
 {
     BwEventBinding binding;
     BwEventCall call;
     BwEventPayload payload;
-    BwModDeclared declared[1];
+    BwModDeclared declared[3];
     char text[1024];
     char value[64];
     char other[64];
@@ -544,13 +564,20 @@ int main(int argc, char **argv)
     bw_clear_mods();
     declared[0].region = 0xFFFFFFFFu;
     declared[0].addr = 0x020186C8u;
-    bw_mod_declare_table(declared, 1);
+    declared[1].region = 0xFFFFFFFFu;
+    declared[1].addr = 0x0202A4B4u;
+    declared[2].region = 0xFFFFFFFFu;
+    declared[2].addr = 0x02017588u;
+    bw_mod_declare_table(declared, 3);
+    bw_mod_slot_publish(0xFFFFFFFFu, 0x0202A4B4u, (void *)t_trainer_original);
+    bw_mod_slot_publish(0xFFFFFFFFu, 0x02017588u, (void *)t_setup_original);
     snprintf(text, sizeof text,
              "name = Gen 5 Shiny Control\n"
              "api = %d\n"
              "port = %s\n"
              "code = gen5_shiny_control.dll\n"
-             "override = arm9:0x020186C8 wrap gen5_create_personal_rnd\n",
+             "override = arm9:0x020186C8 wrap gen5_create_personal_rnd\n"
+             "override = arm9:0x02017588 wrap gen5_setup_party_param_ex\n",
              (int)BW_MOD_API_VERSION, BW_MOD_TEST_PORT_VERSION);
     BW_REQUIRE("the bundled shiny manifest is written",
                write_manifest(T_GOOD, text) == 0);
@@ -559,7 +586,24 @@ int main(int argc, char **argv)
                 (long)bw_mod_loader_load_all(), 1);
     BW_CHECK_EQ("bundled shiny hook is installed",
                 bw_mod_slot_lookup(0xFFFFFFFFu, 0x020186C8u) != NULL, 1);
+    {
+        TTrainerFn trainer = (TTrainerFn)bw_mod_slot_lookup(0xFFFFFFFFu, 0x0202A4B4u);
+        TSetupFn setup;
+        BW_REQUIRE("trainer scope guard is installed", trainer != NULL);
+        trainer(1, NULL, 0);
+        BW_CHECK_EQ("trainer setup ran once", (long)t_trainer_setup_calls, 1);
+        BW_CHECK_EQ("trainer keeps vanilla non-shiny OT sentinel",
+                    t_trainer_ot == 0xFFFFFFFF00000000ULL, 1);
+        BW_CHECK_EQ("trainer keeps vanilla personality", t_trainer_pid == 0x12345678u, 1);
+        setup = (TSetupFn)bw_mod_slot_lookup(0xFFFFFFFFu, 0x02017588u);
+        BW_REQUIRE("obtainable setup hook remains installed", setup != NULL);
+        setup(NULL, 495, 5, 0xFFFFFFFF00000000ULL, 0, 0x12345678u);
+        BW_CHECK_EQ("trainer scope ends before obtainable generation",
+                    t_trainer_ot != 0xFFFFFFFF00000000ULL, 1);
+    }
     bw_mod_loader_stop_all();
+    BW_CHECK_EQ("trainer scope hook is removed on stop",
+                bw_mod_slot_lookup(0xFFFFFFFFu, 0x0202A4B4u) == NULL, 1);
     BW_CHECK_EQ("bundled shiny hook is removed on stop",
                 bw_mod_slot_lookup(0xFFFFFFFFu, 0x020186C8u) == NULL, 1);
     bw_clear_mods();

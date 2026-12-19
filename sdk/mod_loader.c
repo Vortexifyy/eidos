@@ -888,6 +888,24 @@ static void loader_install_overrides(BwModLoaderMod *m)
     u32 i;
 
     loader_diag(m->root, "override-install-begin mod=%s count=%lu", m->name, (unsigned long)count);
+    /* The trainer guard is required even for already-installed 0.4.4
+     * manifests. Fail closed rather than apply odds to NPC parties if the
+     * trainer slot is not available in this game build. */
+    if (m->gen5_builtin) {
+        void *guard = (void *)gen5_build_trainer_party;
+        if (!bw_mod_slot_declared(ARM9_REGION, TRAINER_BUILD_PARTY) ||
+            bw_mod_slot_original(ARM9_REGION, TRAINER_BUILD_PARTY) == NULL ||
+            bw_mod_slot_install_mode(ARM9_REGION, TRAINER_BUILD_PARTY, guard,
+                                     m->name, BW_MOD_OVERRIDE_WRAP) != 0) {
+            loader_diag(m->root, "trainer-guard-install-failed; shiny overrides disabled");
+            return;
+        }
+        m->overrides[m->override_count].region = ARM9_REGION;
+        m->overrides[m->override_count].addr = TRAINER_BUILD_PARTY;
+        m->overrides[m->override_count].fn = guard;
+        m->override_count++;
+        loader_diag(m->root, "trainer-guard-installed addr=%08X", TRAINER_BUILD_PARTY);
+    }
     for (i = 0; i < count; i++) {
         const BwModOverride *o;
         void *fn;

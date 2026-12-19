@@ -36,6 +36,11 @@ static const char *gen5_builtin_ns;
 #define SET_PARTY_VALUE 0x02017E40u
 #define CREATE_PERSONAL_RND 0x020186C8u
 #define PARTY_ADD 0x0201A98Cu
+#define TRAINER_BUILD_PARTY 0x0202A4B4u
+
+/* TR_TOOL_BuildParty constructs NPC teams using the same constructors as
+ * obtainable Pokemon. Suppress custom odds for its entire call tree. */
+static unsigned int g_trainer_party_depth;
 
 typedef void *(*SlotOriginalFn)(unsigned int region, unsigned int addr);
 typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
@@ -166,6 +171,18 @@ static SlotOriginalFn slot_original(void)
 #endif
 }
 
+void gen5_build_trainer_party(u32 trainer_id, void *party, u16 heap_id)
+{
+    typedef void (*BuildTrainerPartyFn)(u32, void *, u16);
+    SlotOriginalFn get_original = slot_original();
+    BuildTrainerPartyFn original = get_original != NULL
+        ? (BuildTrainerPartyFn)get_original(ARM9_REGION, TRAINER_BUILD_PARTY) : NULL;
+    if (original == NULL) return;
+    ++g_trainer_party_depth;
+    original(trainer_id, party, heap_id);
+    --g_trainer_party_depth;
+}
+
 static u32 odds_denominator(void)
 {
 #ifdef EIDOS_GEN5_BUILTIN
@@ -224,10 +241,10 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
     int effective_mode = shiny_mode;
     u32 personality;
 
+    if (original == NULL) return 0;
+    if (g_trainer_party_depth != 0)
+        return original(ot_id, species, form, ratio_mode, shiny_wanted, shiny_mode);
     g_pending_valid = 0;
-    if (original == NULL) {
-        return 0;
-    }
 
     if (gen5_logic_is_overridable_species(species))
         trace_starter("personal-call", (u32)species, ot_id, 0, shiny_mode, 0);
@@ -290,6 +307,9 @@ void *gen5_create_mon_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
             trace_starter("create-ex-no-original", species, trainer_id, pid, 0, 0);
         return NULL;
     }
+
+    if (g_trainer_party_depth != 0)
+        return original(species, level, ot_id, ivs, personality, heap_id);
 
     if (personality == random_personality) {
         /* The game's special OT sentinel forces non-shiny generation.
@@ -359,6 +379,8 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
             trace_starter("create-no-original", species, (u32)ot_id, 0, 0, 0);
         return NULL;
     }
+    if (g_trainer_party_depth != 0)
+        return original(species, level, ot_id, heap_id);
     g_last_setup_valid = 0;
     mon = original(species, level, ot_id, heap_id);
     if (mon == NULL || get_value == NULL || set_value == NULL) {
@@ -415,6 +437,12 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
     int locked = gen5_logic_is_overridable_species((int)species);
 
     if (original == NULL) {
+        return;
+    }
+
+    if (g_trainer_party_depth != 0) {
+        trace_starter("trainer-setup-vanilla", species, trainer_id, pid, 0, 0);
+        original(mon, species, level, ot_id, ivs, personality);
         return;
     }
 
@@ -498,6 +526,7 @@ u32 gen5_party_add(void *party, const void *member)
     int shiny;
 
     if (original == NULL) return 0;
+    if (g_trainer_party_depth != 0) return original(party, member);
     if (member != NULL && !consume_processed((void *)member) &&
         get_value != NULL && set_value != NULL) {
         species = get_value((void *)member, BW_MON_FIELD_SPECIES, 0);
@@ -538,6 +567,7 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
     g_last_setup_mon = NULL;
     memset(g_processed_mons, 0, sizeof(g_processed_mons));
     g_processed_next = 0;
+    g_trainer_party_depth = 0;
 
     /* Always create a startup record. Previously the log was written only
      * when an allowlisted Pokemon reached a hook, so an absent file could not
@@ -567,6 +597,7 @@ void eidos_mod_stop(void *mod_state)
     g_last_setup_mon = NULL;
     memset(g_processed_mons, 0, sizeof(g_processed_mons));
     g_processed_next = 0;
+    g_trainer_party_depth = 0;
 }
 
 #ifdef EIDOS_GEN5_BUILTIN
