@@ -150,6 +150,40 @@ static void trace_starter(const char *stage, u32 species, u32 ot_id,
 
 static const BwModServices *g_services;
 
+/* Raw overrides execute outside loader_enter_mod(), so host rand_next()
+ * would draw from a different namespace than rand_seed() at startup.
+ * Keep our own state across mod stop/start and soft resets instead. */
+static uint64_t g_shiny_rng;
+static int g_shiny_rng_seeded;
+static uint64_t g_shiny_roll_count;
+
+static void seed_shiny_rng(void)
+{
+    uint64_t ticks = 0, utc = 0;
+    if (g_shiny_rng_seeded) return;
+    if (g_services != NULL && g_services->ticks_ms != NULL)
+        ticks = (uint64_t)g_services->ticks_ms();
+    if (g_services != NULL && g_services->time_utc != NULL)
+        utc = (uint64_t)g_services->time_utc();
+#ifndef EIDOS_GEN5_BUILTIN
+    ticks ^= (uint64_t)GetTickCount64();
+#endif
+    g_shiny_rng = (utc * UINT64_C(0x9e3779b97f4a7c15)) ^ ticks
+                  ^ UINT64_C(0xd1b54a32d192ed03);
+    g_shiny_rng_seeded = 1;
+#ifdef EIDOS_GEN5_BUILTIN
+    loader_diag(gen5_builtin_root, "gen5 rng-seeded utc=%llu ticks=%llu seed=%016llx",
+                (unsigned long long)utc, (unsigned long long)ticks,
+                (unsigned long long)g_shiny_rng);
+#endif
+}
+
+static u32 shiny_random_next(void)
+{
+    seed_shiny_rng();
+    return gen5_logic_random_next(&g_shiny_rng);
+}
+
 /* A generated personality is often passed straight into CreateEx. Remember
  * it so the second hook does not apply the odds a second time. */
 static int g_pending_valid;
@@ -202,14 +236,15 @@ static u32 odds_denominator(void)
 static int roll_shiny(void)
 {
     u32 denominator = odds_denominator();
-    if (denominator <= 1u) {
-        return 1;
-    }
-    if (g_services == NULL || g_services->rand_next == NULL) {
-        return -1;
-    }
-    /* Every supported denominator is a power of two, so modulo is unbiased. */
-    return (g_services->rand_next() % denominator) == 0u;
+    u32 draw = shiny_random_next();
+    int shiny = (draw % denominator) == 0u;
+    ++g_shiny_roll_count;
+#ifdef EIDOS_GEN5_BUILTIN
+    loader_diag(gen5_builtin_root, "gen5 shiny-roll n=%llu draw=%08lx odds=1/%lu result=%d",
+                (unsigned long long)g_shiny_roll_count, (unsigned long)draw,
+                (unsigned long)denominator, shiny);
+#endif
+    return shiny;
 }
 
 
@@ -315,10 +350,10 @@ void *gen5_create_mon_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
         /* The game's special OT sentinel forces non-shiny generation.
          * Replace it only for an explicitly allowlisted obtainable lock. */
         if (ot_id == random_nonshiny_ot) {
-            if (!locked || g_services == NULL || g_services->rand_next == NULL) {
+            if (!locked) {
                 return original(species, level, ot_id, ivs, personality, heap_id);
             }
-            trainer_id = g_services->rand_next();
+            trainer_id = shiny_random_next();
             ot_id = trainer_id;
         }
         pid = gen5_create_personal_rnd(trainer_id, (int)species, 0, 2, 0, 2);
@@ -326,8 +361,8 @@ void *gen5_create_mon_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
         personality = (u64)pid;
     } else if (ot_id == random_nonshiny_ot && locked) {
         int shiny = roll_shiny();
-        if (shiny > 0 && g_services != NULL && g_services->rand_next != NULL) {
-            trainer_id = g_services->rand_next();
+        if (shiny > 0) {
+            trainer_id = shiny_random_next();
             ot_id = trainer_id;
             pid = gen5_logic_set_shiny(trainer_id, pid, 1);
             personality = (u64)pid;
@@ -451,14 +486,14 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
      * non-shiny OT sentinel with a random OT id so the lock can be lifted. */
     if (personality == random_personality) {
         if (ot_id == random_nonshiny_ot) {
-            if (!locked || g_services == NULL || g_services->rand_next == NULL) {
+            if (!locked) {
                 original(mon, species, level, ot_id, ivs, personality);
                 g_last_setup_mon = mon;
                 g_last_setup_valid = 1;
                 remember_processed(mon);
                 return;
             }
-            trainer_id = g_services->rand_next();
+            trainer_id = shiny_random_next();
             ot_id = trainer_id;
         }
         pid = gen5_create_personal_rnd(trainer_id, (int)species, 0, 2, 0, 2);
@@ -469,8 +504,8 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
          * when the selected roll fails, but replace the synthetic OT id with
          * a random one when it succeeds. */
         int shiny = roll_shiny();
-        if (shiny > 0 && g_services != NULL && g_services->rand_next != NULL) {
-            trainer_id = g_services->rand_next();
+        if (shiny > 0) {
+            trainer_id = shiny_random_next();
             ot_id = trainer_id;
             /* Keep the personality's lower half (gender and other traits
              * derived from it) and change only the shiny key in its upper
@@ -574,14 +609,7 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
      * distinguish "mod never loaded" from "starter hook never ran". */
     trace_starter("mod-start", 0, 0, 0, 0, 0);
 
-    if (g_services->rand_seed != NULL) {
-#ifdef EIDOS_GEN5_BUILTIN
-        if (g_services->ticks_ms != NULL)
-            g_services->rand_seed((u64)g_services->ticks_ms());
-#else
-        g_services->rand_seed((u64)GetTickCount64());
-#endif
-    }
+    seed_shiny_rng();
     if (mod_state != NULL) {
         *mod_state = NULL;
     }

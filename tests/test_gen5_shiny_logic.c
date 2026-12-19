@@ -6,6 +6,23 @@ typedef uint32_t u32;
 int main(void)
 {
     u32 ot, pid, checks = 0, nature_fallbacks = 0;
+    /* The stream advances through repeated starter attempts, even when
+     * vanilla generates the same PID on every reset. */
+    {
+        uint64_t state = UINT64_C(0x123456789abcdef0);
+        uint64_t same = state;
+        unsigned i, hits = 0;
+        for (i = 0; i < 4096; ++i) {
+            uint32_t draw = gen5_logic_random_next(&state);
+            if (draw != gen5_logic_random_next(&same)) return 1;
+            if (draw % 8u == 0u) ++hits;
+        }
+        if (hits < 400 || hits > 625) {
+            fprintf(stderr, "Shiny RNG 1/8 distribution failed: %u/4096\n", hits);
+            return 1;
+        }
+        printf("Shiny RNG 1/8 distribution: %u/4096\n", hits);
+    }
     /* The mod-menu choice is zero-based: the twelfth entry is guaranteed. */
     if (gen5_logic_odds_denominator(0) != 8192u ||
         gen5_logic_odds_denominator(10) != 8u ||

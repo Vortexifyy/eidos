@@ -1,7 +1,18 @@
 #ifndef GEN5_SHINY_LOGIC_H
 #define GEN5_SHINY_LOGIC_H
 
-/* Shared, pure Gen 5 PID logic. */
+/* Shared, pure Gen 5 PID and random-roll logic. */
+#include <stdint.h>
+
+/* Keep a dedicated random stream, independent of the host's calling-mod
+ * namespace and the game's deterministic starter RNG. */
+static uint32_t gen5_logic_random_next(uint64_t *state)
+{
+    uint64_t z = (*state += UINT64_C(0x9e3779b97f4a7c15));
+    z = (z ^ (z >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)) * UINT64_C(0x94d049bb133111eb);
+    return (uint32_t)((z ^ (z >> 31)) >> 32);
+}
 
 /* Species whose normal Black/White creation paths may request a forced
  * non-shiny PID but which are legitimately obtainable by the player.
