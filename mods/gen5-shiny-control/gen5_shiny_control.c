@@ -14,6 +14,7 @@
 #include "mod_state.h"
 #include "gen5_shiny_logic.h"
 #include <windows.h>
+#include <stdio.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
 #define CREATE_MON 0x020173F0u
@@ -22,6 +23,7 @@
 #define GET_PARTY_VALUE 0x02017E1Cu
 #define SET_PARTY_VALUE 0x02017E40u
 #define CREATE_PERSONAL_RND 0x020186C8u
+#define PARTY_ADD 0x0201A98Cu
 
 typedef void *(*SlotOriginalFn)(unsigned int region, unsigned int addr);
 typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
@@ -34,6 +36,48 @@ typedef void (*SetupPartyParamExFn)(void *mon, u16 species, u16 level,
                                     u64 ot_id, u32 ivs, u64 personality);
 typedef u32 (*GetPartyValueFn)(void *mon, u32 field, u32 arg);
 typedef void (*SetPartyValueFn)(void *mon, u32 field, u32 value);
+typedef u32 (*PartyAddFn)(void *party, const void *mon);
+
+static void *g_processed_mons[16];
+static unsigned int g_processed_next;
+
+static void remember_processed(void *mon)
+{
+    if (mon == NULL) return;
+    g_processed_mons[g_processed_next++ % 16u] = mon;
+}
+
+static int consume_processed(void *mon)
+{
+    unsigned int i;
+    for (i = 0; i < 16u; ++i) {
+        if (g_processed_mons[i] == mon && mon != NULL) {
+            g_processed_mons[i] = NULL;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* A small diagnostic trace makes it possible to tell whether the generator
+ * and final party-insertion fallback actually see a starter. */
+static void trace_starter(const char *stage, u32 species, u32 ot_id,
+                          u32 pid, int mode, int changed)
+{
+    char path[MAX_PATH];
+    DWORD n = GetTempPathA(MAX_PATH, path);
+    FILE *fp;
+    if (n == 0 || n >= MAX_PATH) return;
+    if (lstrlenA(path) + 32 >= MAX_PATH) return;
+    lstrcatA(path, "eidos-gen5-shiny-control.log");
+    fp = fopen(path, "a");
+    if (fp == NULL) return;
+    fprintf(fp, "%s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu\\n",
+            stage, (unsigned long)species, (unsigned long)ot_id,
+            (unsigned long)pid, gen5_logic_is_shiny(ot_id, pid),
+            mode, changed, (unsigned long)odds_denominator());
+    fclose(fp);
+}
 
 static const BwModServices *g_services;
 
