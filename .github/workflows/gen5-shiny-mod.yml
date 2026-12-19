@@ -1,0 +1,96 @@
+name: Gen 5 shiny-control mod
+
+on:
+  push:
+    branches:
+      - feature/gen5-shiny-odds-locks
+    paths:
+      - 'mods/gen5-shiny-control/**'
+      - 'tests/test_gen5_shiny_logic.c'
+      - '.github/workflows/gen5-shiny-mod.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gen5-shiny-mod-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-mod:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-python
+            git
+            zip
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache/gcc
+          key: gen5-mod-gcc-14.2.0-1
+
+      - name: Install pinned xPack MinGW-w64 GCC 14.2.0-1
+        run: |
+          zip=xpack-mingw-w64-gcc-14.2.0-1-win32-x64.zip
+          mkdir -p .cache/gcc
+          if [ ! -d .cache/gcc/xpack-mingw-w64-gcc-14.2.0-1 ]; then
+            curl -sSfL -o "$zip" \
+              "https://github.com/xpack-dev-tools/mingw-w64-gcc-xpack/releases/download/v14.2.0-1/$zip"
+            echo "d9f73bb51ada5ae0ac49277c91815ee0334c8096614d6ced1828fd864712ce73  $zip" | sha256sum -c -
+            unzip -q "$zip" -d .cache/gcc
+            rm "$zip"
+          fi
+          .cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin/x86_64-w64-mingw32-gcc --version | head -1
+
+      - name: Run Gen 5 shiny logic regression tests
+        run: |
+          gcc_bin="$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin"
+          "$gcc_bin/x86_64-w64-mingw32-gcc.exe" -std=c99 -O2 -Wall -Wextra -Werror \
+            tests/test_gen5_shiny_logic.c -o test_gen5_shiny_logic.exe
+          ./test_gen5_shiny_logic.exe
+
+      - name: Build Gen 5 shiny-control DLL
+        run: |
+          gcc_bin="$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin"
+          mkdir -p dist/gen5-shiny-control
+          "$gcc_bin/x86_64-w64-mingw32-gcc.exe" -std=c99 -O2 -Wall -Wextra -Werror \
+            -DBW_MOD_LIBRARY -shared -I sdk \
+            mods/gen5-shiny-control/gen5_shiny_control.c \
+            -o dist/gen5-shiny-control/gen5_shiny_control.dll
+          cp mods/gen5-shiny-control/eidos_mod.txt dist/gen5-shiny-control/
+          cp mods/gen5-shiny-control/settings.txt dist/gen5-shiny-control/
+          cp mods/gen5-shiny-control/README.md dist/gen5-shiny-control/
+
+      - name: Add one-step profile installer
+        run: |
+          cp mods/gen5-shiny-control/Install-Gen5ShinyControl.ps1 dist/
+          cp mods/gen5-shiny-control/Install-Gen5ShinyControl.bat dist/
+          cp mods/gen5-shiny-control/README.md dist/GEN5-SHINY-CONTROL-README.md
+          cd dist
+          zip -qr "gen5-shiny-control-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}.zip" \
+            gen5-shiny-control Install-Gen5ShinyControl.ps1 Install-Gen5ShinyControl.bat \
+            GEN5-SHINY-CONTROL-README.md
+          sha256sum *.zip > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gen5-shiny-control-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            dist/gen5-shiny-control-*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
