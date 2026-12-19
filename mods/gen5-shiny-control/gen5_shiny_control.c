@@ -73,9 +73,28 @@ static void trace_starter(const char *stage, u32 species, u32 ot_id,
     DWORD n;
     FILE *fp = NULL;
 
-    /* Send the same record to the debugger and to disk.  The APPDATA copy is
-     * a fallback for systems where the process temp directory is redirected
-     * or not writable. */
+    /* First try a log beside the installed DLL. This makes the diagnostic
+     * discoverable even when Windows redirects TEMP/APPDATA or the game is
+     * launched from a protected directory. */
+    {
+        HMODULE module = NULL;
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               (LPCSTR)trace_starter, &module) &&
+            GetModuleFileNameA(module, path, MAX_PATH) != 0) {
+            char *slash1 = strrchr(path, '\\\\');
+            char *slash2 = strrchr(path, '/');
+            char *slash = slash1;
+            if (slash2 != NULL && (slash == NULL || slash2 > slash)) slash = slash2;
+            if (slash != NULL && (size_t)(slash - path) + 40u < sizeof(path)) {
+                strcpy(slash + 1, "eidos-gen5-shiny-control.log");
+                fp = fopen(path, "a");
+            }
+        }
+    }
+
+    /* Send the same record to the debugger and to disk. TEMP and APPDATA
+     * remain fallbacks if the mod directory is not writable. */
     snprintf(line, sizeof(line),
              "Eidos Gen5 Shiny Control: %s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu\n",
              stage, (unsigned long)species, (unsigned long)ot_id,
@@ -83,11 +102,14 @@ static void trace_starter(const char *stage, u32 species, u32 ot_id,
              mode, changed, (unsigned long)odds_denominator());
     OutputDebugStringA(line);
 
-    n = GetTempPathA(MAX_PATH, path);
-    if (n != 0 && n < MAX_PATH &&
-        lstrlenA(path) + 40 < MAX_PATH) {
-        lstrcatA(path, "eidos-gen5-shiny-control.log");
-        fp = fopen(path, "a");
+    n = 0;
+    if (fp == NULL) {
+        n = GetTempPathA(MAX_PATH, path);
+        if (n != 0 && n < MAX_PATH &&
+            lstrlenA(path) + 40 < MAX_PATH) {
+            lstrcatA(path, "eidos-gen5-shiny-control.log");
+            fp = fopen(path, "a");
+        }
     }
     if (fp == NULL) {
         const char *appdata = getenv("APPDATA");
