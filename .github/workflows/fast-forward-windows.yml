@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   EIDOS_DEFAULT_RELAY: ${{ vars.EIDOS_DEFAULT_RELAY }}
   EIDOS_SDL_CACHE: ${{ github.workspace }}/.cache/sdl
