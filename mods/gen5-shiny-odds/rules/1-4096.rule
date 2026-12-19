@@ -1,0 +1,4 @@
+language 1
+rule shiny_odds_1_4096 on mon.shiny
+    when setting.shiny.odds == 1
+    do set event.threshold 16
