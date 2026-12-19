@@ -538,6 +538,32 @@ int main(int argc, char **argv)
     BW_CHECK_EQ("the handler does not run again",
                 (long)log_count("handler_kind="), 1);
 
+    /* The 64-bit port's game lives in a wasm32 address space. The bundled
+     * shiny mod must start even when its legacy DLL is not present. Exercise
+     * the same path here on the native test runner. */
+    bw_clear_mods();
+    declared[0].region = 0xFFFFFFFFu;
+    declared[0].addr = 0x020186C8u;
+    bw_mod_declare_table(declared, 1);
+    snprintf(text, sizeof text,
+             "name = Gen 5 Shiny Control\n"
+             "api = %d\n"
+             "port = %s\n"
+             "code = gen5_shiny_control.dll\n"
+             "override = arm9:0x020186C8 wrap gen5_create_personal_rnd\n",
+             (int)BW_MOD_API_VERSION, BW_MOD_TEST_PORT_VERSION);
+    BW_REQUIRE("the bundled shiny manifest is written",
+               write_manifest(T_GOOD, text) == 0);
+    BW_REQUIRE("the bundled shiny mod is added", bw_add_mod_root(T_GOOD) == 0);
+    BW_CHECK_EQ("bundled shiny mod loads without its DLL",
+                (long)bw_mod_loader_load_all(), 1);
+    BW_CHECK_EQ("bundled shiny hook is installed",
+                bw_mod_slot_lookup(0xFFFFFFFFu, 0x020186C8u) != NULL, 1);
+    bw_mod_loader_stop_all();
+    BW_CHECK_EQ("bundled shiny hook is removed on stop",
+                bw_mod_slot_lookup(0xFFFFFFFFu, 0x020186C8u) == NULL, 1);
+    bw_clear_mods();
+
     remove(T_LOG);
     clean_tree(library);
     BW_REPORT("test_mod_loader");
