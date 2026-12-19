@@ -13,7 +13,7 @@ To install:
 The mod is pinned to Eidos 0.2.10 and uses a version-specific ARM9 hook.
 Do not use it with another Eidos version.
 
-This is an early test build. The hook applies to Pokemon created through
+This is an test build. The hook applies to Pokemon created through
 POKE_TOOL_CreatePersonalRnd. Scripted Pokemon supplied with an already-built
 personality may bypass it; those paths still need separate coverage. Check
 the README.md before treating shiny-lock removal as complete.
