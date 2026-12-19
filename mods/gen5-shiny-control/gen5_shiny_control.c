@@ -66,8 +66,8 @@ static u32 odds_denominator(void)
 }
 
 /* These are the six species with shiny-locked obtainable encounters in
- * Black/White. The override is limited to these species when the game
- * explicitly requests a non-shiny personality. */
+ * Black/White. The lock-specific override is limited to this allowlist;
+ * configurable odds still apply to other newly generated Pokemon. */
 static int is_black_white_shiny_locked_species(int species)
 {
     switch (species) {
