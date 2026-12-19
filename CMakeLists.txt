@@ -1159,6 +1159,13 @@ set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mp.c APPEND PROPERTY
 # `eidos` line (sdk/vfs.c): a test build counts as the release it will be.
 set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs.c APPEND PROPERTY
     COMPILE_DEFINITIONS "EIDOS_RELEASE_VERSION=\"${PROJECT_VERSION}\"")
+# Raw native hooks are pinned to the release version, not the build commit.
+# Keep the loader and VFS on the same version so packaged mods can load.
+set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_loader.c APPEND PROPERTY
+    COMPILE_DEFINITIONS "BW_MOD_PORT_VERSION=\"${PROJECT_VERSION}\"")
+# Exercise the actual compiled port version in the native loader test.
+set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mod_loader.c APPEND PROPERTY
+    COMPILE_DEFINITIONS "BW_MOD_TEST_PORT_VERSION=\"${PROJECT_VERSION}\"")
 # The public relay a session uses when the player has set none
 # (docs/distribution.md): `tls://name:port`.  Empty: no default.
 set(EIDOS_DEFAULT_RELAY "" CACHE STRING "The public relay (tls://name:port), empty for none")
