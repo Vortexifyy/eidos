@@ -36,14 +36,21 @@ static u32 gen5_logic_set_shiny(u32 ot_id, u32 personality, int shiny)
         }
     }
 
-    /* Defensive fallback: preserve gender and ability even in the rare
-     * event that no nature-preserving candidate exists. */
+    /* Defensive fallback: choose a shiny-XOR target whose low bit also
+     * preserves the original ability slot. The target ranges contain four
+     * values of each parity, so this keeps both shiny state and ability. */
     {
         u32 low = original_low;
-        u32 high = (low ^ key ^ (shiny ? 0u : 8u));
-        high = (high & ~1u) | ((personality >> 16) & 1u);
-        return low | (high << 16);
+        u32 first = shiny ? 0u : 8u;
+        u32 target;
+        for (target = first; target < first + 8u; ++target) {
+            u32 high = low ^ key ^ target;
+            if ((high & 1u) == ((personality >> 16) & 1u)) {
+                return low | (high << 16);
+            }
+        }
     }
+    return personality; /* Unreachable: each target range has both parities. */
 }
 
 #endif
