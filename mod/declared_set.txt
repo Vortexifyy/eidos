@@ -43,6 +43,8 @@
 0x020173F0	POKE_TOOL_Create	arm9	
 0x02017430	POKE_TOOL_CreateEx	arm9	mon.create
 0x02017988	POKE_TOOL_ChangeForm	arm9	mon.form
+0x02017E1C	POKE_TOOL_GetPartyValue	arm9	
+0x02017E40	POKE_TOOL_SetPartyValue	arm9	
 0x02017ED8	POKE_TOOL_IsShinyOtIdPersonality	arm9	mon.shiny
 0x020180F4	POKE_TOOL_PushMove	arm9	
 0x02018198	POKE_TOOL_RecoverAllPP	arm9	
