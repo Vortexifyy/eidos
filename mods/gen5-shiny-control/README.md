@@ -14,6 +14,9 @@ This native Eidos mod is intended for the pinned Pokemon Black ARM9 build.
 The source and manifest are checked in, but this directory is not yet a
 ready-to-install mod: the native DLL must be compiled for the Windows Eidos
 runtime and the exact port-version pin must be verified against the target
-build. In-game validation is also still required for wild, gift, starter,
-static and event encounters. Do not distribute this source as a completed
-binary release.
+build. This first hook only affects Pokemon whose personality is generated through
+`POKE_TOOL_CreatePersonalRnd`. A script that supplies a prebuilt personality
+to `POKE_TOOL_CreateEx` bypasses it; those static/scripted paths still need
+a separate audit and hook before shiny-lock removal can be called complete.
+In-game validation is also still required for wild, gift, starter, static and
+event encounters. Do not distribute this source as a completed binary release.
