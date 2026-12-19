@@ -57,6 +57,25 @@ int main(void)
             }
         }
     }
+    /* Verify the original game's PID+1 non-shiny OT sentinel behavior,
+     * including wraparound at UINT32_MAX. */
+    {
+        static const u32 pids[] = {
+            0u, 1u, 7u, 0x0000FFFFu, 0x7FFFFFFFu,
+            0xFFFFFFF0u, 0xFFFFFFFEu, 0xFFFFFFFFu
+        };
+        unsigned i;
+        for (i = 0; i < sizeof(pids) / sizeof(pids[0]); ++i) {
+            u32 ot_id = gen5_logic_find_nonshiny_ot_id(pids[i]);
+            if (gen5_logic_is_shiny(ot_id, pids[i]) ||
+                ot_id != gen5_logic_find_nonshiny_ot_id(pids[i])) {
+                fprintf(stderr, "Non-shiny OT sentinel failed for PID=%08x\\n",
+                        (unsigned)pids[i]);
+                return 1;
+            }
+            ++checks;
+        }
+    }
     if (nature_fallbacks * 100u >= checks) {
         fprintf(stderr, "Nature fallback rate too high: %u/%u\n",
                 (unsigned)nature_fallbacks, (unsigned)checks);
