@@ -53,4 +53,15 @@ static u32 gen5_logic_set_shiny(u32 ot_id, u32 personality, int shiny)
     return personality; /* Unreachable: each target range has both parities. */
 }
 
+/* Mirror the game's non-shiny-OT sentinel: start at PID + 1 and advance
+ * with 32-bit wraparound until the OT ID/PID pair is not shiny. */
+static u32 gen5_logic_find_nonshiny_ot_id(u32 personality)
+{
+    u32 ot_id = personality + 1u;
+    while (gen5_logic_is_shiny(ot_id, personality)) {
+        ot_id = (ot_id + 1u) & 0xFFFFFFFFu;
+    }
+    return ot_id;
+}
+
 #endif
