@@ -17,6 +17,7 @@
 
 #define ARM9_REGION 0xFFFFFFFFu
 #define CREATE_MON 0x020173F0u
+#define CREATE_MON_EX 0x02017430u
 #define SETUP_PARTY_PARAM_EX 0x02017588u
 #define GET_PARTY_VALUE 0x02017E1Cu
 #define SET_PARTY_VALUE 0x02017E40u
@@ -27,6 +28,8 @@ typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
                                    int ratio_mode, int shiny_wanted,
                                    int shiny_mode);
 typedef void *(*CreateMonFn)(u16 species, u16 level, u64 ot_id, u16 heap_id);
+typedef void *(*CreateMonExFn)(u16 species, u16 level, u64 ot_id,
+                               u32 ivs, u64 personality, u16 heap_id);
 typedef void (*SetupPartyParamExFn)(void *mon, u16 species, u16 level,
                                     u64 ot_id, u32 ivs, u64 personality);
 typedef u32 (*GetPartyValueFn)(void *mon, u32 field, u32 arg);
@@ -131,6 +134,66 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
     return personality;
 }
 
+
+
+/* POKE_TOOL_CreateEx calls SetupPartyParamEx directly inside the game
+ * executable. That internal call does not pass through the exported hook
+ * above. Wrap CreateEx itself so scripted starters and fixed-PID gifts cannot
+ * bypass the creation-time shiny policy. Verified ARM9 entry: 0x02017430. */
+void *gen5_create_mon_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
+                         u64 personality, u16 heap_id)
+{
+    SlotOriginalFn get_original = slot_original();
+    CreateMonExFn original = get_original != NULL
+        ? (CreateMonExFn)get_original(ARM9_REGION, CREATE_MON_EX) : NULL;
+    const u64 random_personality = 0xFFFFFFFF00000000ull;
+    const u64 random_nonshiny_ot = 0xFFFFFFFF00000000ull;
+    int locked = gen5_logic_is_overridable_species((int)species);
+    u32 trainer_id = (u32)ot_id;
+    u32 pid = (u32)personality;
+
+    if (original == NULL) {
+        return NULL;
+    }
+
+    if (personality == random_personality) {
+        /* The game's special OT sentinel forces non-shiny generation.
+         * Replace it only for an explicitly allowlisted obtainable lock. */
+        if (ot_id == random_nonshiny_ot) {
+            if (!locked || g_services == NULL || g_services->rand_next == NULL) {
+                return original(species, level, ot_id, ivs, personality, heap_id);
+            }
+            trainer_id = g_services->rand_next();
+            ot_id = trainer_id;
+        }
+        pid = gen5_create_personal_rnd(trainer_id, (int)species, 0, 2, 0, 2);
+        (void)consume_generated(trainer_id, (int)species, pid);
+        personality = (u64)pid;
+    } else if (ot_id == random_nonshiny_ot && locked) {
+        int shiny = roll_shiny();
+        if (shiny > 0 && g_services != NULL && g_services->rand_next != NULL) {
+            trainer_id = g_services->rand_next();
+            ot_id = trainer_id;
+            pid = gen5_logic_set_shiny(trainer_id, pid, 1);
+            personality = (u64)pid;
+        } else {
+            trainer_id = gen5_logic_find_nonshiny_ot_id(pid);
+            ot_id = trainer_id;
+        }
+    } else if (ot_id != random_nonshiny_ot) {
+        trainer_id = (u32)ot_id;
+        if (!consume_generated(trainer_id, (int)species, pid) &&
+            !gen5_logic_is_shiny(trainer_id, pid)) {
+            int shiny = roll_shiny();
+            if (shiny > 0) {
+                pid = gen5_logic_set_shiny(trainer_id, pid, 1);
+                personality = (u64)pid;
+            }
+        }
+    }
+
+    return original(species, level, ot_id, ivs, personality, heap_id);
+}
 
 /* POKE_TOOL_Create uses SetupPartyParam's random-personality sentinel rather
  * than CreatePersonalRnd. Read and update the just-created record through the
