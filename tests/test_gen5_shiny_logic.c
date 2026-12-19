@@ -27,6 +27,36 @@ int main(void)
             ++checks;
         }
     }
+    /* Boundary coverage for full-width trainer IDs and PID values. */
+    {
+        static const u32 ots[] = {
+            0u, 1u, 0x0000FFFFu, 0x00010000u,
+            0x7FFFFFFFu, 0x80000000u, 0xFFFF0000u, 0xFFFFFFFFu
+        };
+        static const u32 pids[] = {
+            0u, 1u, 0x0000FFFFu, 0x00010000u,
+            0x00010001u, 0x7FFFFFFFu, 0x80000000u, 0xFFFFFFFFu
+        };
+        unsigned i, j;
+        for (i = 0; i < sizeof(ots) / sizeof(ots[0]); ++i) {
+            for (j = 0; j < sizeof(pids) / sizeof(pids[0]); ++j) {
+                u32 shiny = gen5_logic_set_shiny(ots[i], pids[j], 1);
+                u32 plain = gen5_logic_set_shiny(ots[i], pids[j], 0);
+                if (!gen5_logic_is_shiny(ots[i], shiny) ||
+                    gen5_logic_is_shiny(ots[i], plain) ||
+                    (shiny & 0xFFu) != (pids[j] & 0xFFu) ||
+                    (plain & 0xFFu) != (pids[j] & 0xFFu) ||
+                    ((shiny ^ pids[j]) & 0x00010000u) != 0u ||
+                    ((plain ^ pids[j]) & 0x00010000u) != 0u) {
+                    fprintf(stderr,
+                            "Boundary PID preservation failed: OT=%08x PID=%08x\\n",
+                            (unsigned)ots[i], (unsigned)pids[j]);
+                    return 1;
+                }
+                ++checks;
+            }
+        }
+    }
     if (nature_fallbacks * 100u >= checks) {
         fprintf(stderr, "Nature fallback rate too high: %u/%u\n",
                 (unsigned)nature_fallbacks, (unsigned)checks);
