@@ -66,13 +66,16 @@ static u32 odds_denominator(void)
     return denominators[choice];
 }
 
-/* These are the six species with shiny-locked obtainable encounters in
- * Black/White. The lock-specific override is limited to this allowlist;
- * configurable odds still apply to other newly generated Pokemon. */
+/* These species have forced-non-shiny encounter paths in Black/White:
+ * Victini and the box legends, plus the event Celebi/legendary-beast Zorua
+ * and Zoroark gifts. Keep this exception list narrow: other game paths that
+ * explicitly request non-shiny retain their original behavior. */
 static int is_black_white_shiny_locked_species(int species)
 {
     switch (species) {
     case 494: /* Victini */
+    case 570: /* Zorua gift */
+    case 571: /* Zoroark gift encounter */
     case 643: /* Reshiram */
     case 644: /* Zekrom */
     case 647: /* Keldeo */
@@ -140,7 +143,7 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
     }
 
     /* Apply selected odds to ordinary rolls, and lift the game's forced
-     * non-shiny mode only for the six known BW shiny-locked species. */
+     * non-shiny mode only for the eight known BW shiny-locked species. */
     if (shiny_mode == 2 ||
         (shiny_mode == 0 && is_black_white_shiny_locked_species(species))) {
         {
