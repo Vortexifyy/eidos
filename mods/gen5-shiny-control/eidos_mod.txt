@@ -7,4 +7,4 @@ eidos = 0.2.10
 port = 0.2.10
 settings = settings.txt
 code = gen5_shiny_control.dll
-override = arm9:0x020186C8 wrap gen5_create_personal_rnd sig="unsigned int (unsigned int, int, int, int, int, int)"
+override = arm9:0x020186C8 wrap gen5_create_personal_rnd sig="unsigned int (unsigned int, int, unsigned short, int, int, int)"
