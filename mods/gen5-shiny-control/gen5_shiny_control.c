@@ -448,6 +448,12 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
     g_last_setup_mon = NULL;
     memset(g_processed_mons, 0, sizeof(g_processed_mons));
     g_processed_next = 0;
+
+    /* Always create a startup record. Previously the log was written only
+     * when an allowlisted Pokemon reached a hook, so an absent file could not
+     * distinguish "mod never loaded" from "starter hook never ran". */
+    trace_starter("mod-start", 0, 0, 0, 0, 0);
+
     if (g_services->rand_seed != NULL) {
         g_services->rand_seed((u64)GetTickCount64());
     }
