@@ -66,21 +66,28 @@ static u32 odds_denominator(void)
     return denominators[choice];
 }
 
-/* These species have forced-non-shiny encounter paths in Black/White:
- * Victini and the box legends, plus the event Celebi/legendary-beast Zorua
- * and Zoroark gifts. Keep this exception list narrow: other game paths that
- * explicitly request non-shiny retain their original behavior. */
+/* Species with known forced-non-shiny creation paths in Black/White:
+ * six NPC trades, the Zorua/Zoroark event encounters, Victini and the
+ * version mascot legends, plus the three Gen 5 Mythical event gifts.
+ * This is intentionally a species allowlist: other force-non-shiny script
+ * requests keep their original behavior. */
 static int is_black_white_shiny_locked_species(int species)
 {
     switch (species) {
-    case 494: /* Victini */
-    case 570: /* Zorua gift */
-    case 571: /* Zoroark gift encounter */
+    case 446: /* Munchlax - NPC trade */
+    case 479: /* Rotom - NPC trade */
+    case 494: /* Victini - Liberty Garden */
+    case 546: /* Cottonee - NPC trade */
+    case 548: /* Petilil - NPC trade */
+    case 550: /* Basculin - NPC trade */
+    case 570: /* Zorua - event Celebi gift */
+    case 571: /* Zoroark - event legendary-beast encounter */
+    case 587: /* Emolga - NPC trade */
     case 643: /* Reshiram */
     case 644: /* Zekrom */
-    case 647: /* Keldeo */
-    case 648: /* Meloetta */
-    case 649: /* Genesect */
+    case 647: /* Keldeo - event gift */
+    case 648: /* Meloetta - event gift */
+    case 649: /* Genesect - event gift */
         return 1;
     default:
         return 0;
