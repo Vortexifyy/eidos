@@ -116,15 +116,22 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
         return personality;
     }
 
-    /* Apply selected odds to ordinary rolls, and lift the game's forced
-     * non-shiny mode only for the documented obtainable BW lock species. */
+    /* For ordinary rolls, and for explicitly locked-but-obtainable species,
+     * ask the game's generator for an unconstrained PID (mode 2), then apply
+     * the configured shiny result ourselves. Do not rely on the game's
+     * mode-1 force-shiny branch: its extra shinyWanted/bit-16 handling is
+     * unrelated to the actual shiny XOR and has caused ambiguous results in
+     * scripted creation paths. If RNG services are unavailable, retain the
+     * original mode so a vanilla non-shiny lock is never silently removed. */
     if (shiny_mode == 2 ||
         (shiny_mode == 0 && gen5_logic_is_overridable_species(species))) {
-        {
-            int shiny = roll_shiny();
-            if (shiny >= 0) {
-                effective_mode = shiny ? 1 : 0;
-            }
+        int shiny = roll_shiny();
+        if (shiny >= 0) {
+            personality = original(ot_id, species, form, ratio_mode,
+                                   shiny_wanted, 2);
+            personality = gen5_logic_set_shiny(ot_id, personality, shiny);
+            remember_generated(ot_id, species, personality);
+            return personality;
         }
     }
 
