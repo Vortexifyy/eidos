@@ -273,10 +273,7 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
             pid = gen5_logic_set_shiny(trainer_id, pid, 1);
             personality = (u64)pid;
         } else {
-            trainer_id = pid + 1u;
-            while (gen5_logic_is_shiny(trainer_id, pid)) {
-                trainer_id++;
-            }
+            trainer_id = gen5_logic_find_nonshiny_ot_id(pid);
             ot_id = trainer_id;
         }
     } else if (ot_id != random_nonshiny_ot) {
