@@ -15,6 +15,7 @@
 #include "gen5_shiny_logic.h"
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
 #define CREATE_MON 0x020173F0u
@@ -61,6 +62,8 @@ static int consume_processed(void *mon)
 
 /* A small diagnostic trace makes it possible to tell whether the generator
  * and final party-insertion fallback actually see a starter. */
+static u32 odds_denominator(void);
+
 static void trace_starter(const char *stage, u32 species, u32 ot_id,
                           u32 pid, int mode, int changed)
 {
@@ -72,7 +75,7 @@ static void trace_starter(const char *stage, u32 species, u32 ot_id,
     lstrcatA(path, "eidos-gen5-shiny-control.log");
     fp = fopen(path, "a");
     if (fp == NULL) return;
-    fprintf(fp, "%s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu\\n",
+    fprintf(fp, "%s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu\n",
             stage, (unsigned long)species, (unsigned long)ot_id,
             (unsigned long)pid, gen5_logic_is_shiny(ot_id, pid),
             mode, changed, (unsigned long)odds_denominator());
@@ -151,6 +154,9 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
     if (original == NULL) {
         return 0;
     }
+
+    if (gen5_logic_is_overridable_species(species))
+        trace_starter("personal-call", (u32)species, ot_id, 0, shiny_mode, 0);
 
     /* Preserve explicit force-shiny requests from the game. */
     if (shiny_mode == 1) {
@@ -243,7 +249,13 @@ void *gen5_create_mon_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
         }
     }
 
-    return original(species, level, ot_id, ivs, personality, heap_id);
+    {
+        void *mon = original(species, level, ot_id, ivs, personality, heap_id);
+        remember_processed(mon);
+        if (locked)
+            trace_starter("create-ex", species, trainer_id, pid, 2, 0);
+        return mon;
+    }
 }
 
 /* POKE_TOOL_Create uses SetupPartyParam's random-personality sentinel rather
@@ -293,6 +305,12 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
             set_value(mon, BW_MON_FIELD_PERSONALITY,
                       gen5_logic_set_shiny(trainer_id, pid, shiny));
         }
+    }
+    remember_processed(mon);
+    if (gen5_logic_is_overridable_species((int)species)) {
+        u32 final_ot = get_value(mon, BW_MON_FIELD_OT_ID, 0);
+        u32 final_pid = get_value(mon, BW_MON_FIELD_PERSONALITY, 0);
+        trace_starter("create", species, final_ot, final_pid, 2, 0);
     }
     return mon;
 }
@@ -374,6 +392,43 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
     g_last_setup_mon = mon;
     g_last_setup_valid = 1;
     original(mon, species, level, ot_id, ivs, personality);
+    remember_processed(mon);
+    if (locked)
+        trace_starter("setup", species, trainer_id, pid, 2, 0);
+}
+
+/* Last-chance creation seam: every Pokemon entering the player's party passes
+ * POKEPARTY_Add. This is deliberately restricted to the documented BW
+ * obtainable shiny-lock allowlist, so unrelated fixed encounters keep their
+ * vanilla behavior. Earlier creation hooks mark records they already handled. */
+u32 gen5_party_add(void *party, const void *member)
+{
+    SlotOriginalFn get_original = slot_original();
+    PartyAddFn original = get_original != NULL
+        ? (PartyAddFn)get_original(ARM9_REGION, PARTY_ADD) : NULL;
+    GetPartyValueFn get_value = get_original != NULL
+        ? (GetPartyValueFn)get_original(ARM9_REGION, GET_PARTY_VALUE) : NULL;
+    SetPartyValueFn set_value = get_original != NULL
+        ? (SetPartyValueFn)get_original(ARM9_REGION, SET_PARTY_VALUE) : NULL;
+    u32 species, ot_id, pid;
+    int shiny;
+
+    if (original == NULL) return 0;
+    if (member != NULL && !consume_processed((void *)member) &&
+        get_value != NULL && set_value != NULL) {
+        species = get_value((void *)member, BW_MON_FIELD_SPECIES, 0);
+        if (gen5_logic_is_overridable_species((int)species)) {
+            ot_id = get_value((void *)member, BW_MON_FIELD_OT_ID, 0);
+            pid = get_value((void *)member, BW_MON_FIELD_PERSONALITY, 0);
+            shiny = gen5_logic_is_shiny(ot_id, pid) ? 1 : roll_shiny();
+            if (shiny > 0) {
+                pid = gen5_logic_set_shiny(ot_id, pid, 1);
+                set_value((void *)member, BW_MON_FIELD_PERSONALITY, pid);
+            }
+            trace_starter("party-add-fallback", species, ot_id, pid, 2, shiny > 0);
+        }
+    }
+    return original(party, member);
 }
 
 int eidos_mod_start(const BwModHost *host, void **mod_state)
@@ -385,6 +440,8 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
     g_pending_valid = 0;
     g_last_setup_valid = 0;
     g_last_setup_mon = NULL;
+    memset(g_processed_mons, 0, sizeof(g_processed_mons));
+    g_processed_next = 0;
     if (g_services->rand_seed != NULL) {
         g_services->rand_seed((u64)GetTickCount64());
     }
@@ -401,4 +458,6 @@ void eidos_mod_stop(void *mod_state)
     g_pending_valid = 0;
     g_last_setup_valid = 0;
     g_last_setup_mon = NULL;
+    memset(g_processed_mons, 0, sizeof(g_processed_mons));
+    g_processed_next = 0;
 }
