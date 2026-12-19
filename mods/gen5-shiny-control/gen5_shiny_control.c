@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include "mod_api.h"
 #include "mod_state.h"
+#include "gen5_shiny_logic.h"
 #include <windows.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
@@ -96,28 +97,6 @@ static int roll_shiny(void)
     return (g_services->rand_next() % denominator) == 0u;
 }
 
-static int is_shiny(u32 ot_id, u32 personality)
-{
-    u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
-    u32 value = key ^ (personality >> 16) ^ (personality & 0xFFFFu);
-    return value < 8u;
-}
-
-/* Change only the PID bits needed for shininess. Preserve bit 16 of the
- * full PID (the upper half's bit 0), which the game also uses for the
- * ability slot, along with the low half (nature/gender). */
-static u32 set_shiny_state(u32 ot_id, u32 personality, int shiny)
-{
-    u32 low = personality & 0xFFFFu;
-    u32 high = personality >> 16;
-    u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
-    u32 current_xor = key ^ low ^ high;
-    u32 target_xor = shiny
-        ? (current_xor & 1u)
-        : (8u | (current_xor & 1u));
-    high = low ^ key ^ target_xor;
-    return low | (high << 16);
-}
 
 static void remember_generated(u32 ot_id, int species, u32 personality)
 {
@@ -222,9 +201,9 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
     pid = get_value(mon, BW_MON_FIELD_PERSONALITY, 0);
     {
         int shiny = roll_shiny();
-        if (shiny > 0 || (shiny == 0 && is_shiny(trainer_id, pid))) {
+        if (shiny > 0 || (shiny == 0 && gen5_logic_is_shiny(trainer_id, pid))) {
             set_value(mon, BW_MON_FIELD_PERSONALITY,
-                      set_shiny_state(trainer_id, pid, shiny));
+                      gen5_logic_set_shiny(trainer_id, pid, shiny));
         }
     }
     return mon;
@@ -278,11 +257,11 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
             /* Keep the personality's lower half (gender and other traits
              * derived from it) and change only the shiny key in its upper
              * half, just as the game's force-shiny path does. */
-            pid = set_shiny_state(trainer_id, pid, 1);
+            pid = gen5_logic_set_shiny(trainer_id, pid, 1);
             personality = (u64)pid;
         } else {
             trainer_id = pid + 1u;
-            while (is_shiny(trainer_id, pid)) {
+            while (gen5_logic_is_shiny(trainer_id, pid)) {
                 trainer_id++;
             }
             ot_id = trainer_id;
@@ -295,13 +274,13 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
          * personalities get one creation-time chance; a failed roll leaves
          * their original PID, nature and other PID-derived traits intact. */
         if (!consume_generated(trainer_id, (int)species, pid) &&
-            !is_shiny(trainer_id, pid)) {
+            !gen5_logic_is_shiny(trainer_id, pid)) {
             int shiny = roll_shiny();
             if (shiny > 0) {
                 /* This is a supplied personality, not a fresh encounter
                  * roll. Preserve its lower half instead of generating a
                  * replacement PID with a potentially different gender. */
-                pid = set_shiny_state(trainer_id, pid, 1);
+                pid = gen5_logic_set_shiny(trainer_id, pid, 1);
                 personality = (u64)pid;
             }
         }
