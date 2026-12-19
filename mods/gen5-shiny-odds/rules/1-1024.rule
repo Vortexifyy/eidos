@@ -1,4 +1,0 @@
-language 1
-rule shiny_odds_1_1024 on mon.shiny
-    when setting.shiny.odds == 3
-    do set event.threshold 64
