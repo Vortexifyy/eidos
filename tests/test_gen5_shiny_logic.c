@@ -6,6 +6,15 @@ typedef uint32_t u32;
 int main(void)
 {
     u32 ot, pid, checks = 0, nature_fallbacks = 0;
+    /* The mod-menu choice is zero-based: the twelfth entry is guaranteed. */
+    if (gen5_logic_odds_denominator(0) != 8192u ||
+        gen5_logic_odds_denominator(10) != 8u ||
+        gen5_logic_odds_denominator(11) != 1u ||
+        gen5_logic_odds_denominator(-1) != 8192u ||
+        gen5_logic_odds_denominator(12) != 8192u) {
+        fprintf(stderr, "Shiny odds choice mapping failed\n");
+        return 1;
+    }
     /* BW's three starter choices must be eligible for the odds override
      * when their creation script requests a forced non-shiny PID. */
     if (!gen5_logic_is_overridable_species(495) ||
