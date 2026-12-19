@@ -47,7 +47,6 @@
 0x02018198	POKE_TOOL_RecoverAllPP	arm9	
 0x020181F4	POKE_TOOL_SetMoveSlot	arm9	
 0x02018328	POKE_TOOL_GetLevelUpMove	arm9	move.learn
-0x0201862C	POKE_TOOL_AdjustPersonalRnd	arm9	
 0x020186C8	POKE_TOOL_CreatePersonalRnd	arm9	mon.create
 0x0201A98C	POKEPARTY_Add	arm9	
 0x0201AB8C	POKEPARTY_SwapMembers	arm9	party.swap
