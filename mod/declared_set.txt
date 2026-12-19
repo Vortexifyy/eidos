@@ -43,6 +43,7 @@
 0x020173F0	POKE_TOOL_Create	arm9	
 0x02017430	POKE_TOOL_CreateEx	arm9	mon.create
 0x02017588	POKE_TOOL_SetupPartyParamEx	arm9	
+0x0201761C	POKE_TOOL_SetupBoxParamEx	arm9	
 0x02017988	POKE_TOOL_ChangeForm	arm9	mon.form
 0x02017E1C	POKE_TOOL_GetPartyValue	arm9	
 0x02017E40	POKE_TOOL_SetPartyValue	arm9	
