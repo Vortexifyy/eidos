@@ -67,19 +67,40 @@ static u32 odds_denominator(void);
 static void trace_starter(const char *stage, u32 species, u32 ot_id,
                           u32 pid, int mode, int changed)
 {
+    char line[512];
     char path[MAX_PATH];
-    DWORD n = GetTempPathA(MAX_PATH, path);
-    FILE *fp;
-    if (n == 0 || n >= MAX_PATH) return;
-    if (lstrlenA(path) + 32 >= MAX_PATH) return;
-    lstrcatA(path, "eidos-gen5-shiny-control.log");
-    fp = fopen(path, "a");
-    if (fp == NULL) return;
-    fprintf(fp, "%s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu\n",
-            stage, (unsigned long)species, (unsigned long)ot_id,
-            (unsigned long)pid, gen5_logic_is_shiny(ot_id, pid),
-            mode, changed, (unsigned long)odds_denominator());
-    fclose(fp);
+    DWORD n;
+    FILE *fp = NULL;
+
+    /* Send the same record to the debugger and to disk.  The APPDATA copy is
+     * a fallback for systems where the process temp directory is redirected
+     * or not writable. */
+    snprintf(line, sizeof(line),
+             "Eidos Gen5 Shiny Control: %s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu\n",
+             stage, (unsigned long)species, (unsigned long)ot_id,
+             (unsigned long)pid, gen5_logic_is_shiny(ot_id, pid),
+             mode, changed, (unsigned long)odds_denominator());
+    OutputDebugStringA(line);
+
+    n = GetTempPathA(MAX_PATH, path);
+    if (n != 0 && n < MAX_PATH &&
+        lstrlenA(path) + 40 < MAX_PATH) {
+        lstrcatA(path, "eidos-gen5-shiny-control.log");
+        fp = fopen(path, "a");
+    }
+    if (fp == NULL) {
+        const char *appdata = getenv("APPDATA");
+        if (appdata != NULL &&
+            snprintf(path, sizeof(path), "%s\\eidos-gen5-shiny-control.log",
+                     appdata) < (int)sizeof(path)) {
+            fp = fopen(path, "a");
+        }
+    }
+    if (fp != NULL) {
+        fputs(line, fp);
+        fflush(fp);
+        fclose(fp);
+    }
 }
 
 static const BwModServices *g_services;
@@ -209,7 +230,11 @@ void *gen5_create_mon_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
     u32 trainer_id = (u32)ot_id;
     u32 pid = (u32)personality;
 
+    if (locked)
+        trace_starter("create-ex-enter", species, trainer_id, pid, 0, 0);
     if (original == NULL) {
+        if (locked)
+            trace_starter("create-ex-no-original", species, trainer_id, pid, 0, 0);
         return NULL;
     }
 
@@ -274,7 +299,11 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
     u32 trainer_id;
     u32 pid;
 
+    if (gen5_logic_is_overridable_species((int)species))
+        trace_starter("create-enter", species, (u32)ot_id, 0, 0, 0);
     if (original == NULL) {
+        if (gen5_logic_is_overridable_species((int)species))
+            trace_starter("create-no-original", species, (u32)ot_id, 0, 0, 0);
         return NULL;
     }
     g_last_setup_valid = 0;
@@ -439,7 +468,15 @@ u32 gen5_party_add(void *party, const void *member)
 
 int eidos_mod_start(const BwModHost *host, void **mod_state)
 {
+    /* This record is deliberately before every validation branch.  If it is
+     * absent, the loader never reached this DLL's entry point (or disk
+     * logging itself failed); if rejected, the host fields identify why. */
+    trace_starter("mod-start-enter", host != NULL ? host->api : 0u,
+                  host != NULL && host->services != NULL ? 1u : 0u, 0, 0, 0);
     if (host == NULL || host->api < 7 || host->services == NULL) {
+        trace_starter("mod-start-rejected", host != NULL ? host->api : 0u,
+                      host != NULL && host->services != NULL ? 1u : 0u,
+                      0, 0, 0);
         return 1;
     }
     g_services = host->services;
