@@ -16,6 +16,8 @@ on:
       # Mod-only updates have their own lightweight build/package workflow.
       - 'mods/gen5-shiny-control/**'
       - 'tests/test_gen5_shiny_logic.c'
+      - '.github/workflows/gen5-shiny-mod.yml'
+      - '.github/workflows/fast-forward-windows.yml'
   workflow_dispatch:
 
 permissions:
