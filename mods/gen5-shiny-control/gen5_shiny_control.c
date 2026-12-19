@@ -16,7 +16,7 @@
 
 #define ARM9_REGION 0xFFFFFFFFu
 #define CREATE_MON 0x020173F0u
-#define CREATE_EX 0x02017430u
+#define SETUP_PARTY_PARAM_EX 0x02017588u
 #define GET_PARTY_VALUE 0x02017E1Cu
 #define SET_PARTY_VALUE 0x02017E40u
 #define CREATE_PERSONAL_RND 0x020186C8u
@@ -26,8 +26,8 @@ typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
                                    int ratio_mode, int shiny_wanted,
                                    int shiny_mode);
 typedef void *(*CreateMonFn)(u16 species, u16 level, u64 ot_id, u16 heap_id);
-typedef void *(*CreateExFn)(u16 species, u16 level, u64 ot_id, u32 ivs,
-                            u64 personality, u16 heap_id);
+typedef void (*SetupPartyParamExFn)(void *mon, u16 species, u16 level,
+                                    u64 ot_id, u32 ivs, u64 personality);
 typedef u32 (*GetPartyValueFn)(void *mon, u32 field, u32 arg);
 typedef void (*SetPartyValueFn)(void *mon, u32 field, u32 value);
 
@@ -206,37 +206,42 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
     return mon;
 }
 
-void *gen5_create_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
-                    u64 personality, u16 heap_id)
+/* Central party-record setup hook. This catches fixed-personality script
+ * gifts and the daycare egg path: SODATEYA_SetupEggMon supplies its final
+ * personality here after the game's Masuda-method rerolls. */
+void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
+                               u64 ot_id, u32 ivs, u64 personality)
 {
     SlotOriginalFn get_original = slot_original();
-    CreateExFn original = get_original != NULL
-        ? (CreateExFn)get_original(ARM9_REGION, CREATE_EX)
+    SetupPartyParamExFn original = get_original != NULL
+        ? (SetupPartyParamExFn)get_original(ARM9_REGION, SETUP_PARTY_PARAM_EX)
         : NULL;
     u32 trainer_id = (u32)ot_id;
     u32 pid = (u32)personality;
 
     if (original == NULL) {
-        return NULL;
+        return;
     }
 
-    /* The common script path has already passed through CreatePersonalRnd.
-     * Do not roll twice or disturb its explicit shiny/non-shiny mode. */
-    if (!consume_generated(trainer_id, (int)species, pid)) {
-        /* Some scripted/event records arrive here with a supplied PID and
-         * bypass CreatePersonalRnd. Preserve already-shiny gifts; otherwise
-         * apply the odds at this creation boundary. This also removes the
-         * shiny lock from obtainable fixed-PID species in the allowlist. */
-        if (!is_shiny(trainer_id, pid)) {
-            int shiny = roll_shiny();
-            if (shiny >= 0) {
-                pid = set_shiny_state(trainer_id, pid, shiny);
-                personality = (personality & 0xFFFFFFFF00000000ull) | pid;
-            }
+    /* The game's random-personality sentinel is resolved inside the original
+     * setup routine; leave it intact. POKE_TOOL_Create's post-creation hook
+     * applies the configured odds after that draw. */
+    if (personality == 0xFFFFFFFF00000000ull) {
+        original(mon, species, level, ot_id, ivs, personality);
+        return;
+    }
+
+    /* CreatePersonalRnd already made this exact PID according to the chosen
+     * odds (including explicit shiny requests); do not apply the roll twice. */
+    if (!consume_generated(trainer_id, (int)species, pid) && !is_shiny(trainer_id, pid)) {
+        int shiny = roll_shiny();
+        if (shiny >= 0) {
+            pid = set_shiny_state(trainer_id, pid, shiny);
+            personality = (personality & 0xFFFFFFFF00000000ull) | pid;
         }
     }
 
-    return original(species, level, ot_id, ivs, personality, heap_id);
+    original(mon, species, level, ot_id, ivs, personality);
 }
 
 int eidos_mod_start(const BwModHost *host, void **mod_state)
