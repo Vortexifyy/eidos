@@ -1,4 +1,4 @@
-# Gen 5 Shiny Control v0.4.3
+# Gen 5 Shiny Control v0.4.4
 
 Native Eidos mod for the pinned Pokemon Black/White ARM9 build.
 
@@ -17,7 +17,7 @@ Masuda-method breeding retains its original extra personality attempts; the conf
 The mod is pinned to Eidos 0.2.10 / port 0.2.10. It must pass the Windows build and native tests, then be verified in-game before being treated as a playable release.
 
 
-## v0.4.3 startup and hook diagnostics
+## v0.4.4 startup and hook diagnostics
 
 The mod now also wraps the declared ARM9 `POKEPARTY_Add` insertion seam. If a
 Pokémon from the BW shiny-lock allowlist reaches the player's party without
