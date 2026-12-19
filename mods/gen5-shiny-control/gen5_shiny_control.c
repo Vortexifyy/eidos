@@ -202,6 +202,15 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
         return mon;
     }
     g_last_setup_valid = 0;
+
+    /* The all-ones-high OT sentinel is the game's explicit non-shiny path.
+     * Only lift that path for the known BW lock species; ordinary constructors
+     * still receive the configurable odds. */
+    if (ot_id == 0xFFFFFFFF00000000ull &&
+        !is_black_white_shiny_locked_species((int)species)) {
+        return mon;
+    }
+
     trainer_id = get_value(mon, BW_MON_FIELD_OT_ID, 0);
     pid = get_value(mon, BW_MON_FIELD_PERSONALITY, 0);
     {
