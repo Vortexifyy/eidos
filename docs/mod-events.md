@@ -726,12 +726,12 @@ the game's own, so a raw hook can break when aletheia restructures the code. A
 mod that uses raw hooks states the port version it was built against, and the
 port refuses to load it on another version.
 
-The declared set has 252 rows: 74 carry a stable event, the rest
+The declared set has 253 rows: 74 carry a stable event, the rest
 are raw hooks a mod or a stable event may need later. By region:
 
 | Region | Rows |
 |---|---|
-| arm9 | 46 |
+| arm9 | 47 |
 | ov009 | 3 |
 | ov010 | 58 |
 | ov018 | 8 |
