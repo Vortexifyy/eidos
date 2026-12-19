@@ -268,8 +268,10 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
         if (shiny > 0 && g_services != NULL && g_services->rand_next != NULL) {
             trainer_id = g_services->rand_next();
             ot_id = trainer_id;
-            pid = gen5_create_personal_rnd(trainer_id, (int)species, 0, 2, 0, 1);
-            (void)consume_generated(trainer_id, (int)species, pid);
+            /* Keep the personality's lower half (gender and other traits
+             * derived from it) and change only the shiny key in its upper
+             * half, just as the game's force-shiny path does. */
+            pid = set_shiny_state(trainer_id, pid, 1);
             personality = (u64)pid;
         } else {
             trainer_id = pid + 1u;
@@ -289,9 +291,10 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
             !is_shiny(trainer_id, pid)) {
             int shiny = roll_shiny();
             if (shiny > 0) {
-                pid = gen5_create_personal_rnd(trainer_id, (int)species,
-                                               0, 2, 0, 1);
-                (void)consume_generated(trainer_id, (int)species, pid);
+                /* This is a supplied personality, not a fresh encounter
+                 * roll. Preserve its lower half instead of generating a
+                 * replacement PID with a potentially different gender. */
+                pid = set_shiny_state(trainer_id, pid, 1);
                 personality = (u64)pid;
             }
         }
