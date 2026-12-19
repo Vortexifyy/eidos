@@ -103,13 +103,20 @@ static int is_shiny(u32 ot_id, u32 personality)
     return value < 8u;
 }
 
-/* Preserve the lower PID half and set the shiny XOR to exactly 0 or 8. */
+/* Change only the PID bits needed for shininess. Preserve bit 16 of the
+ * full PID (the upper half's bit 0), which the game also uses for the
+ * ability slot, along with the low half (nature/gender). */
 static u32 set_shiny_state(u32 ot_id, u32 personality, int shiny)
 {
     u32 low = personality & 0xFFFFu;
+    u32 high = personality >> 16;
     u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
-    u32 high = low ^ key ^ (shiny ? 0u : 8u);
-    return (personality & 0x0000FFFFu) | (high << 16);
+    u32 current_xor = key ^ low ^ high;
+    u32 target_xor = shiny
+        ? (current_xor & 1u)
+        : (8u | (current_xor & 1u));
+    high = low ^ key ^ target_xor;
+    return low | (high << 16);
 }
 
 static void remember_generated(u32 ot_id, int species, u32 personality)
