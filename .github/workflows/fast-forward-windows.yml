@@ -7,6 +7,11 @@ on:
       - feature/gen5-shiny-odds-locks
     tags:
       - 'g1r-audio-ff-*'
+    # The build regenerates committed API metadata. Ignore those bot-only
+    # commits so they do not cancel and restart the build that produced them.
+    paths-ignore:
+      - 'sdk/api/v7/**'
+      - 'sdk/mod_wasm_natives.inc'
   workflow_dispatch:
 
 permissions:
