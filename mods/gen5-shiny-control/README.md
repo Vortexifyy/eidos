@@ -1,4 +1,4 @@
-# Gen 5 Shiny Control v0.4.2
+# Gen 5 Shiny Control v0.4.3
 
 Native Eidos mod for the pinned Pokemon Black/White ARM9 build.
 
@@ -17,7 +17,7 @@ Masuda-method breeding retains its original extra personality attempts; the conf
 The mod is pinned to Eidos 0.2.10 / port 0.2.10. It must pass the Windows build and native tests, then be verified in-game before being treated as a playable release.
 
 
-## v0.4.2 starter fallback and diagnostics
+## v0.4.3 startup and hook diagnostics
 
 The mod now also wraps the declared ARM9 `POKEPARTY_Add` insertion seam. If a
 Pokémon from the BW shiny-lock allowlist reaches the player's party without
@@ -26,7 +26,7 @@ applies the selected odds immediately before the party copy. This specifically
 covers scripted starter grants even if their creation route bypasses an
 earlier constructor hook. Other species are not modified by this fallback.
 
-For troubleshooting, starter/allowlisted-species hook activity is appended to
+For troubleshooting, a `mod-start` record is written as soon as Eidos loads the mod, even before a Pokemon is created. Starter/allowlisted-species hook activity is appended to
 `%TEMP%\\eidos-gen5-shiny-control.log`. The log records which stage saw the
 species, the OT ID, PID, shiny state, and configured odds. It can be deleted
 after testing.
