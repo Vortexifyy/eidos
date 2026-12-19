@@ -87,6 +87,19 @@ jobs:
       - name: Prepare ROM-free build placeholders
         run: python tools/package_release.py placeholders --aletheia-root aletheia
 
+      - name: Regenerate committed mod API descriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/apigen.py --aletheia aletheia
+          if ! git diff --quiet -- sdk/api/v7 sdk/mod_wasm_natives.inc; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sdk/api/v7 sdk/mod_wasm_natives.inc
+            git commit -m "Regenerate mod API descriptions"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
       - name: Configure native tests
         run: |
           gcc_bin="$(cygpath -m "$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin")"
