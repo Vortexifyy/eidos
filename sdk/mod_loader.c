@@ -1202,7 +1202,7 @@ static int loader_load(u32 index)
         library = NULL;
         gen5_builtin_root = m->root;
         gen5_builtin_ns = m->ns;
-        loader_diag(root, "using-builtin-gen5-shiny mod=%s (game address space)", m->name);
+        loader_diag(root, "using-builtin-gen5-shiny mod=%s (game address space; independent RNG)", m->name);
     } else if (bw_mod_wasm_is_module(m->path)) {
         char why[256];
 

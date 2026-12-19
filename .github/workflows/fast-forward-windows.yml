@@ -13,9 +13,8 @@ on:
       - 'sdk/api/v7/**'
       - 'sdk/mod_wasm_natives.inc'
       - 'docs/mod-events.md'
-      # Mod-only updates have their own lightweight build/package workflow.
-      - 'mods/gen5-shiny-control/**'
-      - 'tests/test_gen5_shiny_logic.c'
+      # Gen 5 shiny code is now compiled into Eidos; its changes require
+      # a fresh executable, not just the mod-only package.
       - '.github/workflows/gen5-shiny-mod.yml'
       - '.github/workflows/fast-forward-windows.yml'
   workflow_dispatch:
