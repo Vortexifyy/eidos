@@ -7,7 +7,7 @@ Native Eidos mod for the pinned Pokemon Black/White ARM9 build.
 - `POKE_TOOL_CreatePersonalRnd` covers paths that use the game's dedicated personality generator, including wild and scripted encounters.
 - `POKE_TOOL_SetupPartyParamEx` is the central final party-record setup path for supplied personalities. It covers fixed-personality gifts/scripts and daycare eggs; the daycare egg's final personality is supplied here after the vanilla Masuda-method rerolls.
 - `POKE_TOOL_Create` is covered for paths that request a fresh random personality through the game's sentinel. The generated record is adjusted immediately after creation.
-- Explicit force-shiny requests are preserved, and the generator's forced-non-shiny mode is lifted for the six known shiny-locked obtainable Black/White species: Victini, Reshiram, Zekrom, Keldeo, Meloetta and Genesect.
+- Explicit force-shiny requests are preserved, and the generator's forced-non-shiny mode is lifted for the eight known shiny-locked obtainable Black/White species: Victini, Zorua, Zoroark, Reshiram, Zekrom, Keldeo, Meloetta and Genesect.
 - The hand-off from `CreatePersonalRnd` to final record setup is tracked so the configured odds are not rolled twice.
 - Existing party/box Pokemon are not rewritten when the setting changes.
 
