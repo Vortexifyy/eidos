@@ -196,9 +196,9 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
 
     trainer_id = get_value(mon, BW_MON_FIELD_OT_ID, 0);
     pid = get_value(mon, BW_MON_FIELD_PERSONALITY, 0);
-    if (!is_shiny(trainer_id, pid)) {
+    {
         int shiny = roll_shiny();
-        if (shiny >= 0) {
+        if (shiny > 0 || (shiny == 0 && is_shiny(trainer_id, pid))) {
             set_value(mon, BW_MON_FIELD_PERSONALITY,
                       set_shiny_state(trainer_id, pid, shiny));
         }
@@ -233,10 +233,11 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
 
     /* CreatePersonalRnd already made this exact PID according to the chosen
      * odds (including explicit shiny requests); do not apply the roll twice. */
-    if (!consume_generated(trainer_id, (int)species, pid) && !is_shiny(trainer_id, pid)) {
+    if (!consume_generated(trainer_id, (int)species, pid) &&
+        !is_shiny(trainer_id, pid)) {
         int shiny = roll_shiny();
-        if (shiny >= 0) {
-            pid = set_shiny_state(trainer_id, pid, shiny);
+        if (shiny > 0) {
+            pid = set_shiny_state(trainer_id, pid, 1);
             personality = (personality & 0xFFFFFFFF00000000ull) | pid;
         }
     }
