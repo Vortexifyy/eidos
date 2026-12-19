@@ -12,6 +12,7 @@ on:
     paths-ignore:
       - 'sdk/api/v7/**'
       - 'sdk/mod_wasm_natives.inc'
+      - 'docs/mod-events.md'
   workflow_dispatch:
 
 permissions:
