@@ -298,6 +298,16 @@
       ]
     },
     {
+      "address": "0x0201862C",
+      "name": "POKE_TOOL_AdjustPersonalRnd",
+      "region": "arm9",
+      "events": [],
+      "prototype": "unsigned int POKE_TOOL_AdjustPersonalRnd(unsigned int, unsigned short, unsigned short, unsigned char, unsigned char, int)",
+      "signature": "unsigned int (unsigned int, unsigned short, unsigned short, unsigned char, unsigned char, int)",
+      "aletheia_name": "POKE_TOOL_AdjustPersonalRnd",
+      "aliases": []
+    },
+    {
       "address": "0x020186C8",
       "name": "POKE_TOOL_CreatePersonalRnd",
       "region": "arm9",
@@ -567,36 +577,6 @@
       "prototype": "void * WM_GetSharedDataAddress(void *, void *, unsigned short)",
       "signature": "void * (void *, void *, unsigned short)",
       "aletheia_name": "WM_GetSharedDataAddress",
-      "aliases": []
-    },
-    {
-      "address": "0x0215CD24",
-      "name": "SOCL_LinkIsOn",
-      "region": "ov009",
-      "events": [],
-      "prototype": "int SOCL_LinkIsOn(void)",
-      "signature": "int (void)",
-      "aletheia_name": "SOCL_LinkIsOn",
-      "aliases": []
-    },
-    {
-      "address": "0x021666C8",
-      "name": "WCM_GetLinkLevel",
-      "region": "ov009",
-      "events": [],
-      "prototype": "int WCM_GetLinkLevel(void)",
-      "signature": "int (void)",
-      "aletheia_name": "WCM_GetLinkLevel",
-      "aliases": []
-    },
-    {
-      "address": "0x02166710",
-      "name": "WCM_CalcLinkLevel",
-      "region": "ov009",
-      "events": [],
-      "prototype": "int WCM_CalcLinkLevel(unsigned char)",
-      "signature": "int (unsigned char)",
-      "aletheia_name": "WCM_CalcLinkLevel",
       "aliases": []
     },
     {
@@ -913,6 +893,16 @@
       "aliases": []
     },
     {
+      "address": "0x0215CD24",
+      "name": "SOCL_LinkIsOn",
+      "region": "ov009",
+      "events": [],
+      "prototype": "int SOCL_LinkIsOn(void)",
+      "signature": "int (void)",
+      "aletheia_name": "SOCL_LinkIsOn",
+      "aliases": []
+    },
+    {
       "address": "0x0215EA6C",
       "name": "MOVE_POKEMON_CreateCutEvent",
       "region": "ov010",
@@ -1122,6 +1112,26 @@
       "prototype": "int BEACON_VIEW_EVENT_Sequence(void *, void *, void *)",
       "signature": "int (void *, void *, void *)",
       "aletheia_name": "BEACON_VIEW_EVENT_Sequence",
+      "aliases": []
+    },
+    {
+      "address": "0x021666C8",
+      "name": "WCM_GetLinkLevel",
+      "region": "ov009",
+      "events": [],
+      "prototype": "int WCM_GetLinkLevel(void)",
+      "signature": "int (void)",
+      "aletheia_name": "WCM_GetLinkLevel",
+      "aliases": []
+    },
+    {
+      "address": "0x02166710",
+      "name": "WCM_CalcLinkLevel",
+      "region": "ov009",
+      "events": [],
+      "prototype": "int WCM_CalcLinkLevel(unsigned char)",
+      "signature": "int (unsigned char)",
+      "aletheia_name": "WCM_CalcLinkLevel",
       "aliases": []
     },
     {
@@ -1415,6 +1425,48 @@
       "prototype": "int FIELD_WFBC_DATA_LOCAL_PersonTalkEventMain(void *, void *, void *)",
       "signature": "int (void *, void *, void *)",
       "aletheia_name": "FIELD_WFBC_DATA_LOCAL_PersonTalkEventMain",
+      "aliases": []
+    },
+    {
+      "address": "0x02187FB0",
+      "name": "TR_AI_Think",
+      "region": "ov096",
+      "events": [],
+      "prototype": "int TR_AI_Think(void *)",
+      "signature": "int (void *)",
+      "aletheia_name": "TR_AI_Think",
+      "aliases": []
+    },
+    {
+      "address": "0x021880BC",
+      "name": "TR_AI_Start",
+      "region": "ov096",
+      "events": [],
+      "prototype": "void TR_AI_Start(void *, void *, int)",
+      "signature": "void (void *, void *, int)",
+      "aletheia_name": "TR_AI_Start",
+      "aliases": []
+    },
+    {
+      "address": "0x02188134",
+      "name": "TR_AI_GetChosenMove",
+      "region": "ov096",
+      "events": [
+        "battle.ai"
+      ],
+      "prototype": "unsigned char TR_AI_GetChosenMove(void *)",
+      "signature": "unsigned char (void *)",
+      "aletheia_name": "TR_AI_GetChosenMove",
+      "aliases": []
+    },
+    {
+      "address": "0x02188140",
+      "name": "TR_AI_GetChosenTarget",
+      "region": "ov096",
+      "events": [],
+      "prototype": "unsigned char TR_AI_GetChosenTarget(void *)",
+      "signature": "unsigned char (void *)",
+      "aletheia_name": "TR_AI_GetChosenTarget",
       "aliases": []
     },
     {
@@ -1992,6 +2044,18 @@
       "aliases": []
     },
     {
+      "address": "0x021B6B0C",
+      "name": "POKE_SUMMARY_MAIN_ApplyMove",
+      "region": "ov173",
+      "events": [
+        "move.learn"
+      ],
+      "prototype": "int POKE_SUMMARY_MAIN_ApplyMove(void *)",
+      "signature": "int (void *)",
+      "aletheia_name": "POKE_SUMMARY_MAIN_ApplyMove",
+      "aliases": []
+    },
+    {
       "address": "0x021B6BDC",
       "name": "SCRCMD_POKEMON_FLD_HandleMysteryGift",
       "region": "ov021",
@@ -2054,136 +2118,6 @@
       "aliases": []
     },
     {
-      "address": "0x021C1024",
-      "name": "FIELD_PLAYER_GRID_EVENT_CreateHopTask",
-      "region": "ov021",
-      "events": [],
-      "prototype": "void * FIELD_PLAYER_GRID_EVENT_CreateHopTask(void *, unsigned short, unsigned int, unsigned int)",
-      "signature": "void * (void *, unsigned short, unsigned int, unsigned int)",
-      "aletheia_name": "FIELD_PLAYER_GRID_EVENT_CreateHopTask",
-      "aliases": []
-    },
-    {
-      "address": "0x021C1228",
-      "name": "FIELD_PLAYER_GRID_EVENT_CreateJumpTask",
-      "region": "ov021",
-      "events": [],
-      "prototype": "void * FIELD_PLAYER_GRID_EVENT_CreateJumpTask(void *, unsigned short, unsigned int, unsigned int)",
-      "signature": "void * (void *, unsigned short, unsigned int, unsigned int)",
-      "aletheia_name": "FIELD_PLAYER_GRID_EVENT_CreateJumpTask",
-      "aliases": []
-    },
-    {
-      "address": "0x021C32F4",
-      "name": "SODATEYA_ReceiveEgg",
-      "region": "ov021",
-      "events": [
-        "mon.receive"
-      ],
-      "prototype": "void SODATEYA_ReceiveEgg(void *, void *)",
-      "signature": "void (void *, void *)",
-      "aletheia_name": "SODATEYA_ReceiveEgg",
-      "aliases": []
-    },
-    {
-      "address": "0x021C3530",
-      "name": "SODATEYA_GrantExp",
-      "region": "ov021",
-      "events": [
-        "mon.exp"
-      ],
-      "prototype": "void SODATEYA_GrantExp(void *, unsigned int)",
-      "signature": "void (void *, unsigned int)",
-      "aletheia_name": "SODATEYA_GrantExp",
-      "aliases": []
-    },
-    {
-      "address": "0x021C360C",
-      "name": "SODATEYA_LearnMove",
-      "region": "ov021",
-      "events": [
-        "move.learn"
-      ],
-      "prototype": "void SODATEYA_LearnMove(void *, unsigned int)",
-      "signature": "void (void *, unsigned int)",
-      "aletheia_name": "SODATEYA_LearnMove",
-      "aliases": []
-    },
-    {
-      "address": "0x021C3C78",
-      "name": "SODATEYA_RollNature",
-      "region": "ov021",
-      "events": [],
-      "prototype": "void SODATEYA_RollNature(void *, void *)",
-      "signature": "void (void *, void *)",
-      "aletheia_name": "SODATEYA_RollNature",
-      "aliases": []
-    },
-    {
-      "address": "0x021C3D1C",
-      "name": "SODATEYA_RollAbilitySlot",
-      "region": "ov021",
-      "events": [],
-      "prototype": "void SODATEYA_RollAbilitySlot(void *, void *, unsigned int)",
-      "signature": "void (void *, void *, unsigned int)",
-      "aletheia_name": "SODATEYA_RollAbilitySlot",
-      "aliases": []
-    },
-    {
-      "address": "0x021C4030",
-      "name": "SODATEYA_ApplyMasudaMethod",
-      "region": "ov021",
-      "events": [],
-      "prototype": "void SODATEYA_ApplyMasudaMethod(void *, void *)",
-      "signature": "void (void *, void *)",
-      "aletheia_name": "SODATEYA_ApplyMasudaMethod",
-      "aliases": []
-    },
-    {
-      "address": "0x021C4678",
-      "name": "SCRCMD_IAIGIRI_StartOnPlayer",
-      "region": "ov021",
-      "events": [],
-      "prototype": "int SCRCMD_IAIGIRI_StartOnPlayer(void *, void *)",
-      "signature": "int (void *, void *)",
-      "aletheia_name": "SCRCMD_IAIGIRI_StartOnPlayer",
-      "aliases": []
-    },
-    {
-      "address": "0x021C7E30",
-      "name": "FIELD_FLASH_Apply",
-      "region": "ov021",
-      "events": [],
-      "prototype": "void FIELD_FLASH_Apply(void *)",
-      "signature": "void (void *)",
-      "aletheia_name": "FIELD_FLASH_Apply",
-      "aliases": []
-    },
-    {
-      "address": "0x021CC500",
-      "name": "FLD_TRADE_CreateEvent",
-      "region": "ov021",
-      "events": [
-        "mon.receive"
-      ],
-      "prototype": "void * FLD_TRADE_CreateEvent(void *, unsigned int, unsigned int)",
-      "signature": "void * (void *, unsigned int, unsigned int)",
-      "aletheia_name": "FLD_TRADE_CreateEvent",
-      "aliases": []
-    },
-    {
-      "address": "0x021CD2A4",
-      "name": "EVENT_NAMEIN_Create",
-      "region": "ov021",
-      "events": [
-        "mon.nickname"
-      ],
-      "prototype": "void * EVENT_NAMEIN_Create(void *, void *, void *, unsigned int, void *)",
-      "signature": "void * (void *, void *, void *, unsigned int, void *)",
-      "aletheia_name": "EVENT_NAMEIN_Create",
-      "aliases": []
-    },
-    {
       "address": "0x021B7B80",
       "name": "ITEMMENU_TaskSellConfirmInput",
       "region": "ov070",
@@ -2194,13 +2128,55 @@
       "aliases": []
     },
     {
-      "address": "0x021BAFC4",
-      "name": "ITEMMENU_PrintMoney",
-      "region": "ov070",
+      "address": "0x021B9090",
+      "name": "BTL_MAIN_RemoveItemFromBag",
+      "region": "ov093",
       "events": [],
-      "prototype": "void ITEMMENU_PrintMoney(void *)",
-      "signature": "void (void *)",
-      "aletheia_name": "ITEMMENU_PrintMoney",
+      "prototype": "void BTL_MAIN_RemoveItemFromBag(void *, unsigned int, unsigned int)",
+      "signature": "void (void *, unsigned int, unsigned int)",
+      "aletheia_name": "BTL_MAIN_RemoveItemFromBag",
+      "aliases": []
+    },
+    {
+      "address": "0x021B90BC",
+      "name": "BTL_MAIN_AddItemToBag",
+      "region": "ov093",
+      "events": [],
+      "prototype": "void BTL_MAIN_AddItemToBag(void *, unsigned char, unsigned int)",
+      "signature": "void (void *, unsigned char, unsigned int)",
+      "aletheia_name": "BTL_MAIN_AddItemToBag",
+      "aliases": []
+    },
+    {
+      "address": "0x021B9608",
+      "name": "PSEL_Init",
+      "region": "ov223",
+      "events": [],
+      "prototype": "int PSEL_Init(void *, int, void *)",
+      "signature": "int (void *, int, void *)",
+      "aletheia_name": "PSEL_Init",
+      "aliases": []
+    },
+    {
+      "address": "0x021B9614",
+      "name": "EVENT_BATTLE_RETURN_Main",
+      "region": "ov092",
+      "events": [
+        "mon.receive"
+      ],
+      "prototype": "int EVENT_BATTLE_RETURN_Main(void *, void *, void *, void *)",
+      "signature": "int (void *, void *, void *, void *)",
+      "aletheia_name": "EVENT_BATTLE_RETURN_Main",
+      "aliases": []
+    },
+    {
+      "address": "0x021BA238",
+      "name": "BTL_MAIN_NotifyLevelUp",
+      "region": "ov093",
+      "events": [],
+      "prototype": "void BTL_MAIN_NotifyLevelUp(void *, void *)",
+      "signature": "void (void *, void *)",
+      "aletheia_name": "BTL_MAIN_NotifyLevelUp",
       "aliases": []
     },
     {
@@ -2250,6 +2226,38 @@
       "aliases": []
     },
     {
+      "address": "0x021BAFC4",
+      "name": "ITEMMENU_PrintMoney",
+      "region": "ov070",
+      "events": [],
+      "prototype": "void ITEMMENU_PrintMoney(void *)",
+      "signature": "void (void *)",
+      "aletheia_name": "ITEMMENU_PrintMoney",
+      "aliases": []
+    },
+    {
+      "address": "0x021BB8BC",
+      "name": "BTL_SERVER_NotifyLevelUp",
+      "region": "ov093",
+      "events": [],
+      "prototype": "void BTL_SERVER_NotifyLevelUp(void *, void *)",
+      "signature": "void (void *, void *)",
+      "aletheia_name": "BTL_SERVER_NotifyLevelUp",
+      "aliases": []
+    },
+    {
+      "address": "0x021BBC44",
+      "name": "BTL_SERVER_FLOW_StartTurn",
+      "region": "ov093",
+      "events": [
+        "battle.turn"
+      ],
+      "prototype": "int BTL_SERVER_FLOW_StartTurn(void *, void *)",
+      "signature": "int (void *, void *)",
+      "aletheia_name": "BTL_SERVER_FLOW_StartTurn",
+      "aliases": []
+    },
+    {
       "address": "0x021BC2C8",
       "name": "PLIST_MENU_ShowItemUsedThenClose",
       "region": "ov091",
@@ -2277,6 +2285,30 @@
       "prototype": "int PLIST_MENU_StartItemUse(void *, int)",
       "signature": "int (void *, int)",
       "aletheia_name": "PLIST_MENU_StartItemUse",
+      "aliases": []
+    },
+    {
+      "address": "0x021BD60C",
+      "name": "BTL_SERVER_FLOW_TryEscape",
+      "region": "ov093",
+      "events": [
+        "battle.escape"
+      ],
+      "prototype": "int BTL_SERVER_FLOW_TryEscape(void *, void *, unsigned char)",
+      "signature": "int (void *, void *, unsigned char)",
+      "aletheia_name": "BTL_SERVER_FLOW_TryEscape",
+      "aliases": []
+    },
+    {
+      "address": "0x021BD9D4",
+      "name": "BTL_SERVER_FLOW_ProcMemberIn",
+      "region": "ov093",
+      "events": [
+        "battle.switch"
+      ],
+      "prototype": "void BTL_SERVER_FLOW_ProcMemberIn(void *, unsigned char, unsigned char, unsigned char, int)",
+      "signature": "void (void *, unsigned char, unsigned char, unsigned char, int)",
+      "aletheia_name": "BTL_SERVER_FLOW_ProcMemberIn",
       "aliases": []
     },
     {
@@ -2331,94 +2363,6 @@
       "aliases": []
     },
     {
-      "address": "0x021B9614",
-      "name": "EVENT_BATTLE_RETURN_Main",
-      "region": "ov092",
-      "events": [
-        "mon.receive"
-      ],
-      "prototype": "int EVENT_BATTLE_RETURN_Main(void *, void *, void *, void *)",
-      "signature": "int (void *, void *, void *, void *)",
-      "aletheia_name": "EVENT_BATTLE_RETURN_Main",
-      "aliases": []
-    },
-    {
-      "address": "0x021B9090",
-      "name": "BTL_MAIN_RemoveItemFromBag",
-      "region": "ov093",
-      "events": [],
-      "prototype": "void BTL_MAIN_RemoveItemFromBag(void *, unsigned int, unsigned int)",
-      "signature": "void (void *, unsigned int, unsigned int)",
-      "aletheia_name": "BTL_MAIN_RemoveItemFromBag",
-      "aliases": []
-    },
-    {
-      "address": "0x021B90BC",
-      "name": "BTL_MAIN_AddItemToBag",
-      "region": "ov093",
-      "events": [],
-      "prototype": "void BTL_MAIN_AddItemToBag(void *, unsigned char, unsigned int)",
-      "signature": "void (void *, unsigned char, unsigned int)",
-      "aletheia_name": "BTL_MAIN_AddItemToBag",
-      "aliases": []
-    },
-    {
-      "address": "0x021BA238",
-      "name": "BTL_MAIN_NotifyLevelUp",
-      "region": "ov093",
-      "events": [],
-      "prototype": "void BTL_MAIN_NotifyLevelUp(void *, void *)",
-      "signature": "void (void *, void *)",
-      "aletheia_name": "BTL_MAIN_NotifyLevelUp",
-      "aliases": []
-    },
-    {
-      "address": "0x021BB8BC",
-      "name": "BTL_SERVER_NotifyLevelUp",
-      "region": "ov093",
-      "events": [],
-      "prototype": "void BTL_SERVER_NotifyLevelUp(void *, void *)",
-      "signature": "void (void *, void *)",
-      "aletheia_name": "BTL_SERVER_NotifyLevelUp",
-      "aliases": []
-    },
-    {
-      "address": "0x021BBC44",
-      "name": "BTL_SERVER_FLOW_StartTurn",
-      "region": "ov093",
-      "events": [
-        "battle.turn"
-      ],
-      "prototype": "int BTL_SERVER_FLOW_StartTurn(void *, void *)",
-      "signature": "int (void *, void *)",
-      "aletheia_name": "BTL_SERVER_FLOW_StartTurn",
-      "aliases": []
-    },
-    {
-      "address": "0x021BD60C",
-      "name": "BTL_SERVER_FLOW_TryEscape",
-      "region": "ov093",
-      "events": [
-        "battle.escape"
-      ],
-      "prototype": "int BTL_SERVER_FLOW_TryEscape(void *, void *, unsigned char)",
-      "signature": "int (void *, void *, unsigned char)",
-      "aletheia_name": "BTL_SERVER_FLOW_TryEscape",
-      "aliases": []
-    },
-    {
-      "address": "0x021BD9D4",
-      "name": "BTL_SERVER_FLOW_ProcMemberIn",
-      "region": "ov093",
-      "events": [
-        "battle.switch"
-      ],
-      "prototype": "void BTL_SERVER_FLOW_ProcMemberIn(void *, unsigned char, unsigned char, unsigned char, int)",
-      "signature": "void (void *, unsigned char, unsigned char, unsigned char, int)",
-      "aletheia_name": "BTL_SERVER_FLOW_ProcMemberIn",
-      "aliases": []
-    },
-    {
       "address": "0x021BE95C",
       "name": "BTL_SERVER_FLOW_DispatchMoveStartEvent",
       "region": "ov093",
@@ -2436,6 +2380,26 @@
       "prototype": "void BTL_SERVER_FLOW_DispatchMoveResultEvent(void *, unsigned int, unsigned int, int)",
       "signature": "void (void *, unsigned int, unsigned int, int)",
       "aletheia_name": "BTL_SERVER_FLOW_DispatchMoveResultEvent",
+      "aliases": []
+    },
+    {
+      "address": "0x021C1024",
+      "name": "FIELD_PLAYER_GRID_EVENT_CreateHopTask",
+      "region": "ov021",
+      "events": [],
+      "prototype": "void * FIELD_PLAYER_GRID_EVENT_CreateHopTask(void *, unsigned short, unsigned int, unsigned int)",
+      "signature": "void * (void *, unsigned short, unsigned int, unsigned int)",
+      "aletheia_name": "FIELD_PLAYER_GRID_EVENT_CreateHopTask",
+      "aliases": []
+    },
+    {
+      "address": "0x021C1228",
+      "name": "FIELD_PLAYER_GRID_EVENT_CreateJumpTask",
+      "region": "ov021",
+      "events": [],
+      "prototype": "void * FIELD_PLAYER_GRID_EVENT_CreateJumpTask(void *, unsigned short, unsigned int, unsigned int)",
+      "signature": "void * (void *, unsigned short, unsigned int, unsigned int)",
+      "aletheia_name": "FIELD_PLAYER_GRID_EVENT_CreateJumpTask",
       "aliases": []
     },
     {
@@ -2507,6 +2471,18 @@
       "aliases": []
     },
     {
+      "address": "0x021C32F4",
+      "name": "SODATEYA_ReceiveEgg",
+      "region": "ov021",
+      "events": [
+        "mon.receive"
+      ],
+      "prototype": "void SODATEYA_ReceiveEgg(void *, void *)",
+      "signature": "void (void *, void *)",
+      "aletheia_name": "SODATEYA_ReceiveEgg",
+      "aliases": []
+    },
+    {
       "address": "0x021C33E8",
       "name": "BTL_SERVER_FLOW_ApplyHpRecover",
       "region": "ov093",
@@ -2516,6 +2492,70 @@
       "prototype": "void BTL_SERVER_FLOW_ApplyHpRecover(void *, void *, int)",
       "signature": "void (void *, void *, int)",
       "aletheia_name": "BTL_SERVER_FLOW_ApplyHpRecover",
+      "aliases": []
+    },
+    {
+      "address": "0x021C3530",
+      "name": "SODATEYA_GrantExp",
+      "region": "ov021",
+      "events": [
+        "mon.exp"
+      ],
+      "prototype": "void SODATEYA_GrantExp(void *, unsigned int)",
+      "signature": "void (void *, unsigned int)",
+      "aletheia_name": "SODATEYA_GrantExp",
+      "aliases": []
+    },
+    {
+      "address": "0x021C360C",
+      "name": "SODATEYA_LearnMove",
+      "region": "ov021",
+      "events": [
+        "move.learn"
+      ],
+      "prototype": "void SODATEYA_LearnMove(void *, unsigned int)",
+      "signature": "void (void *, unsigned int)",
+      "aletheia_name": "SODATEYA_LearnMove",
+      "aliases": []
+    },
+    {
+      "address": "0x021C3C78",
+      "name": "SODATEYA_RollNature",
+      "region": "ov021",
+      "events": [],
+      "prototype": "void SODATEYA_RollNature(void *, void *)",
+      "signature": "void (void *, void *)",
+      "aletheia_name": "SODATEYA_RollNature",
+      "aliases": []
+    },
+    {
+      "address": "0x021C3D1C",
+      "name": "SODATEYA_RollAbilitySlot",
+      "region": "ov021",
+      "events": [],
+      "prototype": "void SODATEYA_RollAbilitySlot(void *, void *, unsigned int)",
+      "signature": "void (void *, void *, unsigned int)",
+      "aletheia_name": "SODATEYA_RollAbilitySlot",
+      "aliases": []
+    },
+    {
+      "address": "0x021C4030",
+      "name": "SODATEYA_ApplyMasudaMethod",
+      "region": "ov021",
+      "events": [],
+      "prototype": "void SODATEYA_ApplyMasudaMethod(void *, void *)",
+      "signature": "void (void *, void *)",
+      "aletheia_name": "SODATEYA_ApplyMasudaMethod",
+      "aliases": []
+    },
+    {
+      "address": "0x021C4678",
+      "name": "SCRCMD_IAIGIRI_StartOnPlayer",
+      "region": "ov021",
+      "events": [],
+      "prototype": "int SCRCMD_IAIGIRI_StartOnPlayer(void *, void *)",
+      "signature": "int (void *, void *)",
+      "aletheia_name": "SCRCMD_IAIGIRI_StartOnPlayer",
       "aliases": []
     },
     {
@@ -2636,6 +2676,16 @@
       "prototype": "unsigned short BTL_SERVER_FLOW_CalcPredictedMoveDamage(void *, unsigned char, unsigned char, unsigned short, int, int)",
       "signature": "unsigned short (void *, unsigned char, unsigned char, unsigned short, int, int)",
       "aletheia_name": "BTL_SERVER_FLOW_CalcPredictedMoveDamage",
+      "aliases": []
+    },
+    {
+      "address": "0x021C7E30",
+      "name": "FIELD_FLASH_Apply",
+      "region": "ov021",
+      "events": [],
+      "prototype": "void FIELD_FLASH_Apply(void *)",
+      "signature": "void (void *)",
+      "aletheia_name": "FIELD_FLASH_Apply",
       "aliases": []
     },
     {
@@ -2770,6 +2820,18 @@
       "aliases": []
     },
     {
+      "address": "0x021CC500",
+      "name": "FLD_TRADE_CreateEvent",
+      "region": "ov021",
+      "events": [
+        "mon.receive"
+      ],
+      "prototype": "void * FLD_TRADE_CreateEvent(void *, unsigned int, unsigned int)",
+      "signature": "void * (void *, unsigned int, unsigned int)",
+      "aletheia_name": "FLD_TRADE_CreateEvent",
+      "aliases": []
+    },
+    {
       "address": "0x021CC668",
       "name": "BTL_SERVER_FLOW_CheckBattleOutcome",
       "region": "ov093",
@@ -2777,6 +2839,18 @@
       "prototype": "int BTL_SERVER_FLOW_CheckBattleOutcome(void *)",
       "signature": "int (void *)",
       "aletheia_name": "BTL_SERVER_FLOW_CheckBattleOutcome",
+      "aliases": []
+    },
+    {
+      "address": "0x021CD2A4",
+      "name": "EVENT_NAMEIN_Create",
+      "region": "ov021",
+      "events": [
+        "mon.nickname"
+      ],
+      "prototype": "void * EVENT_NAMEIN_Create(void *, void *, void *, unsigned int, void *)",
+      "signature": "void * (void *, void *, void *, unsigned int, void *)",
+      "aletheia_name": "EVENT_NAMEIN_Create",
       "aliases": []
     },
     {
@@ -2940,6 +3014,16 @@
       "aliases": []
     },
     {
+      "address": "0x021D42D8",
+      "name": "GTSNEGO_DISP_StartTrade",
+      "region": "ov120",
+      "events": [],
+      "prototype": "int GTSNEGO_DISP_StartTrade(int, void *)",
+      "signature": "int (int, void *)",
+      "aletheia_name": "GTSNEGO_DISP_StartTrade",
+      "aliases": []
+    },
+    {
       "address": "0x021D5B68",
       "name": "BTL_POKEPARAM_IsFainted",
       "region": "ov093",
@@ -2991,6 +3075,85 @@
       "prototype": "unsigned int BTL_CALC_CalcBaseDamage(unsigned int, unsigned int, unsigned int, unsigned int)",
       "signature": "unsigned int (unsigned int, unsigned int, unsigned int, unsigned int)",
       "aletheia_name": "BTL_CALC_CalcBaseDamage",
+      "aliases": []
+    },
+    {
+      "address": "0x021DC860",
+      "name": "BOX2_MAIN_Init",
+      "region": "ov170",
+      "events": [],
+      "prototype": "int BOX2_MAIN_Init(void *, int, void *)",
+      "signature": "int (void *, int, void *)",
+      "aletheia_name": "BOX2_MAIN_Init",
+      "aliases": []
+    },
+    {
+      "address": "0x021DD314",
+      "name": "BOX2_MAIN_ClearSlot",
+      "region": "ov170",
+      "events": [
+        "mon.release"
+      ],
+      "prototype": "void BOX2_MAIN_ClearSlot(void *, int, unsigned int)",
+      "signature": "void (void *, int, unsigned int)",
+      "aletheia_name": "BOX2_MAIN_ClearSlot",
+      "aliases": []
+    },
+    {
+      "address": "0x021DD330",
+      "name": "BOX2_MAIN_MoveMonToParty",
+      "region": "ov170",
+      "events": [],
+      "prototype": "void BOX2_MAIN_SwapBoxAndPartyMon(void *, void *, void *)",
+      "signature": "void (void *, void *, void *)",
+      "aletheia_name": "BOX2_MAIN_SwapBoxAndPartyMon",
+      "aliases": [
+        "BOX2_MAIN_SwapBoxAndPartyMon"
+      ]
+    },
+    {
+      "address": "0x021DD530",
+      "name": "BOX2_MAIN_UpdateBoxSlots",
+      "region": "ov170",
+      "events": [
+        "box.deposit",
+        "box.withdraw"
+      ],
+      "prototype": "void BOX2_MAIN_UpdateBoxSlots(void *)",
+      "signature": "void (void *)",
+      "aletheia_name": "BOX2_MAIN_UpdateBoxSlots",
+      "aliases": []
+    },
+    {
+      "address": "0x021DD810",
+      "name": "BOX2_MAIN_MoveMonIntoBox",
+      "region": "ov170",
+      "events": [],
+      "prototype": "void BOX2_MAIN_ResetShayminFormInBox(void *, unsigned int, unsigned int, unsigned int)",
+      "signature": "void (void *, unsigned int, unsigned int, unsigned int)",
+      "aletheia_name": "BOX2_MAIN_ResetShayminFormInBox",
+      "aliases": [
+        "BOX2_MAIN_ResetShayminFormInBox"
+      ]
+    },
+    {
+      "address": "0x021E9010",
+      "name": "BOX2_SEQ_StateUseItem",
+      "region": "ov170",
+      "events": [],
+      "prototype": "int BOX2_SEQ_StateUseItem(void *)",
+      "signature": "int (void *)",
+      "aletheia_name": "BOX2_SEQ_StateUseItem",
+      "aliases": []
+    },
+    {
+      "address": "0x021E91A0",
+      "name": "BOX2_SEQ_StateUseItemMenu",
+      "region": "ov170",
+      "events": [],
+      "prototype": "int BOX2_SEQ_StateUseItemMenu(void *)",
+      "signature": "int (void *)",
+      "aletheia_name": "BOX2_SEQ_StateUseItemMenu",
       "aliases": []
     },
     {
@@ -3086,161 +3249,6 @@
       "aliases": []
     },
     {
-      "address": "0x0689CB1C",
-      "name": "BTL_PICK_GetLast",
-      "region": "ov095",
-      "events": [
-        "battle.action"
-      ],
-      "prototype": "int BTL_PICK_GetLast(void *)",
-      "signature": "int (void *)",
-      "aletheia_name": "BTL_PICK_GetLast",
-      "aliases": []
-    },
-    {
-      "address": "0x02187FB0",
-      "name": "TR_AI_Think",
-      "region": "ov096",
-      "events": [],
-      "prototype": "int TR_AI_Think(void *)",
-      "signature": "int (void *)",
-      "aletheia_name": "TR_AI_Think",
-      "aliases": []
-    },
-    {
-      "address": "0x021880BC",
-      "name": "TR_AI_Start",
-      "region": "ov096",
-      "events": [],
-      "prototype": "void TR_AI_Start(void *, void *, int)",
-      "signature": "void (void *, void *, int)",
-      "aletheia_name": "TR_AI_Start",
-      "aliases": []
-    },
-    {
-      "address": "0x02188134",
-      "name": "TR_AI_GetChosenMove",
-      "region": "ov096",
-      "events": [
-        "battle.ai"
-      ],
-      "prototype": "unsigned char TR_AI_GetChosenMove(void *)",
-      "signature": "unsigned char (void *)",
-      "aletheia_name": "TR_AI_GetChosenMove",
-      "aliases": []
-    },
-    {
-      "address": "0x02188140",
-      "name": "TR_AI_GetChosenTarget",
-      "region": "ov096",
-      "events": [],
-      "prototype": "unsigned char TR_AI_GetChosenTarget(void *)",
-      "signature": "unsigned char (void *)",
-      "aletheia_name": "TR_AI_GetChosenTarget",
-      "aliases": []
-    },
-    {
-      "address": "0x021D42D8",
-      "name": "GTSNEGO_DISP_StartTrade",
-      "region": "ov120",
-      "events": [],
-      "prototype": "int GTSNEGO_DISP_StartTrade(int, void *)",
-      "signature": "int (int, void *)",
-      "aletheia_name": "GTSNEGO_DISP_StartTrade",
-      "aliases": []
-    },
-    {
-      "address": "0x021DC860",
-      "name": "BOX2_MAIN_Init",
-      "region": "ov170",
-      "events": [],
-      "prototype": "int BOX2_MAIN_Init(void *, int, void *)",
-      "signature": "int (void *, int, void *)",
-      "aletheia_name": "BOX2_MAIN_Init",
-      "aliases": []
-    },
-    {
-      "address": "0x021DD314",
-      "name": "BOX2_MAIN_ClearSlot",
-      "region": "ov170",
-      "events": [
-        "mon.release"
-      ],
-      "prototype": "void BOX2_MAIN_ClearSlot(void *, int, unsigned int)",
-      "signature": "void (void *, int, unsigned int)",
-      "aletheia_name": "BOX2_MAIN_ClearSlot",
-      "aliases": []
-    },
-    {
-      "address": "0x021DD330",
-      "name": "BOX2_MAIN_MoveMonToParty",
-      "region": "ov170",
-      "events": [],
-      "prototype": "void BOX2_MAIN_SwapBoxAndPartyMon(void *, void *, void *)",
-      "signature": "void (void *, void *, void *)",
-      "aletheia_name": "BOX2_MAIN_SwapBoxAndPartyMon",
-      "aliases": [
-        "BOX2_MAIN_SwapBoxAndPartyMon"
-      ]
-    },
-    {
-      "address": "0x021DD530",
-      "name": "BOX2_MAIN_UpdateBoxSlots",
-      "region": "ov170",
-      "events": [
-        "box.deposit",
-        "box.withdraw"
-      ],
-      "prototype": "void BOX2_MAIN_UpdateBoxSlots(void *)",
-      "signature": "void (void *)",
-      "aletheia_name": "BOX2_MAIN_UpdateBoxSlots",
-      "aliases": []
-    },
-    {
-      "address": "0x021DD810",
-      "name": "BOX2_MAIN_MoveMonIntoBox",
-      "region": "ov170",
-      "events": [],
-      "prototype": "void BOX2_MAIN_ResetShayminFormInBox(void *, unsigned int, unsigned int, unsigned int)",
-      "signature": "void (void *, unsigned int, unsigned int, unsigned int)",
-      "aletheia_name": "BOX2_MAIN_ResetShayminFormInBox",
-      "aliases": [
-        "BOX2_MAIN_ResetShayminFormInBox"
-      ]
-    },
-    {
-      "address": "0x021E9010",
-      "name": "BOX2_SEQ_StateUseItem",
-      "region": "ov170",
-      "events": [],
-      "prototype": "int BOX2_SEQ_StateUseItem(void *)",
-      "signature": "int (void *)",
-      "aletheia_name": "BOX2_SEQ_StateUseItem",
-      "aliases": []
-    },
-    {
-      "address": "0x021E91A0",
-      "name": "BOX2_SEQ_StateUseItemMenu",
-      "region": "ov170",
-      "events": [],
-      "prototype": "int BOX2_SEQ_StateUseItemMenu(void *)",
-      "signature": "int (void *)",
-      "aletheia_name": "BOX2_SEQ_StateUseItemMenu",
-      "aliases": []
-    },
-    {
-      "address": "0x021B6B0C",
-      "name": "POKE_SUMMARY_MAIN_ApplyMove",
-      "region": "ov173",
-      "events": [
-        "move.learn"
-      ],
-      "prototype": "int POKE_SUMMARY_MAIN_ApplyMove(void *)",
-      "signature": "int (void *)",
-      "aletheia_name": "POKE_SUMMARY_MAIN_ApplyMove",
-      "aliases": []
-    },
-    {
       "address": "0x0220B55C",
       "name": "ZUKAN_NICKNAME_Create",
       "region": "ov207",
@@ -3253,13 +3261,15 @@
       "aliases": []
     },
     {
-      "address": "0x021B9608",
-      "name": "PSEL_Init",
-      "region": "ov223",
-      "events": [],
-      "prototype": "int PSEL_Init(void *, int, void *)",
-      "signature": "int (void *, int, void *)",
-      "aletheia_name": "PSEL_Init",
+      "address": "0x0689CB1C",
+      "name": "BTL_PICK_GetLast",
+      "region": "ov095",
+      "events": [
+        "battle.action"
+      ],
+      "prototype": "int BTL_PICK_GetLast(void *)",
+      "signature": "int (void *)",
+      "aletheia_name": "BTL_PICK_GetLast",
       "aliases": []
     }
   ]
