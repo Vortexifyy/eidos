@@ -40,6 +40,7 @@
 0x02013090	BTL_SETUP_Create	arm9	battle.start
 0x0201347C	BTL_SETUP_SetupWild	arm9	encounter.wild
 0x02014314	ZONEDATA_SetEventFlag	arm9	flag.set
+0x020173F0	POKE_TOOL_Create	arm9	
 0x02017430	POKE_TOOL_CreateEx	arm9	mon.create
 0x02017988	POKE_TOOL_ChangeForm	arm9	mon.form
 0x02017ED8	POKE_TOOL_IsShinyOtIdPersonality	arm9	mon.shiny
