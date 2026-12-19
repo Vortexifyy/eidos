@@ -726,27 +726,29 @@ the game's own, so a raw hook can break when aletheia restructures the code. A
 mod that uses raw hooks states the port version it was built against, and the
 port refuses to load it on another version.
 
-The declared set has 253 rows: 74 carry a stable event, the rest
+The declared set has 306 rows: 108 carry a stable event, the rest
 are raw hooks a mod or a stable event may need later. By region:
 
 | Region | Rows |
 |---|---|
-| arm9 | 47 |
+| arm9 | 55 |
 | ov009 | 3 |
-| ov010 | 58 |
-| ov018 | 8 |
-| ov020 | 7 |
-| ov021 | 64 |
-| ov070 | 1 |
-| ov091 | 7 |
+| ov010 | 60 |
+| ov018 | 9 |
+| ov020 | 8 |
+| ov021 | 72 |
+| ov070 | 2 |
+| ov091 | 11 |
 | ov092 | 1 |
-| ov093 | 42 |
+| ov093 | 63 |
 | ov094 | 6 |
 | ov095 | 1 |
+| ov096 | 4 |
 | ov120 | 1 |
-| ov170 | 5 |
+| ov170 | 7 |
 | ov173 | 1 |
 | ov207 | 1 |
+| ov223 | 1 |
 
 **Script command hooks.** The field script VM dispatches every script command
 through one table (609 entries at `d_0217062C`, ov010, driven by
