@@ -15,6 +15,7 @@
 #include "gen5_shiny_logic.h"
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
