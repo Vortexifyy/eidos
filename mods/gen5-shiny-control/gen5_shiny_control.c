@@ -11,16 +11,27 @@
 #include <stddef.h>
 #include "mod_api.h"
 #include "mod_state.h"
-#include "mod_slot.h"
+#include <windows.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
 #define CREATE_PERSONAL_RND 0x020186C8u
 
+typedef void *(*SlotOriginalFn)(unsigned int region, unsigned int addr);
 typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, int form,
                                    int gender_mode, int gender_ratio,
                                    int shiny_mode);
 
 static const BwModServices *g_services;
+
+/* Raw-hook helpers are exported by the Eidos host. Resolve them at runtime
+ * so the mod DLL does not need a link-time import library for the EXE. */
+static SlotOriginalFn slot_original(void)
+{
+    HMODULE host = GetModuleHandleW(NULL);
+    return host != NULL
+        ? (SlotOriginalFn)(void *)GetProcAddress(host, "bw_mod_slot_original")
+        : NULL;
+}
 
 static u32 odds_denominator(void)
 {
@@ -71,8 +82,10 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, int form,
                              int gender_mode, int gender_ratio,
                              int shiny_mode)
 {
-    CreatePersonalRndFn original = (CreatePersonalRndFn)
-        bw_mod_slot_original(ARM9_REGION, CREATE_PERSONAL_RND);
+    SlotOriginalFn get_original = slot_original();
+    CreatePersonalRndFn original = get_original != NULL
+        ? (CreatePersonalRndFn)get_original(ARM9_REGION, CREATE_PERSONAL_RND)
+        : NULL;
     int effective_mode = shiny_mode;
 
     if (original == NULL) {
