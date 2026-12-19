@@ -380,6 +380,8 @@ static void clean_tree(const char *library)
         remove(path);
         snprintf(path, sizeof path, "%s/eidos_mod.txt", dirs[i]);
         remove(path);
+        snprintf(path, sizeof path, "%s/eidos-loader-diagnostics.log", dirs[i]);
+        remove(path);
         BW_RMDIR(dirs[i]);
     }
     BW_RMDIR(T_ROOT);
@@ -424,10 +426,11 @@ int main(int argc, char **argv)
              "name = Test Mod\n"
              "order = 20\n"
              "api = %d\n"
+             "port = %s\n"
              "code = %s\n"
              "state = testmod\n"
              "override = ov%03u:0x%08X replace test_mod_hook\n",
-             (int)BW_MOD_API_VERSION, base_name(library),
+             (int)BW_MOD_API_VERSION, BW_MOD_TEST_PORT_VERSION, base_name(library),
              (unsigned int)T_OVL_REGION, (unsigned int)T_OVL_ADDR);
     BW_REQUIRE("the good mod's manifest is written",
                write_manifest(T_GOOD, text) == 0);
@@ -476,7 +479,7 @@ int main(int argc, char **argv)
     BW_CHECK_EQ("the loader holds one mod", (long)bw_mod_loader_count(), 1);
     name = bw_mod_loader_name_at(0);
     BW_REQUIRE("the loaded mod has a name", name != NULL);
-    BW_CHECK_EQ("it is the mod with the port's api", strcmp(name, "Test Mod"), 0);
+    BW_CHECK_EQ("it is the mod with the port's api and version", strcmp(name, "Test Mod"), 0);
     BW_CHECK_EQ("the mod built against another api was refused",
                 (long)bw_mod_loader_count(), 1);
 
