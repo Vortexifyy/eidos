@@ -285,6 +285,7 @@ void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
 
     if (g_last_setup_valid && g_last_setup_mon == mon) {
         g_last_setup_valid = 0;
+        remember_processed(mon);
         return mon;
     }
     g_last_setup_valid = 0;
@@ -344,6 +345,7 @@ void gen5_setup_party_param_ex(void *mon, u16 species, u16 level,
                 original(mon, species, level, ot_id, ivs, personality);
                 g_last_setup_mon = mon;
                 g_last_setup_valid = 1;
+                remember_processed(mon);
                 return;
             }
             trainer_id = g_services->rand_next();
@@ -420,10 +422,14 @@ u32 gen5_party_add(void *party, const void *member)
         if (gen5_logic_is_overridable_species((int)species)) {
             ot_id = get_value((void *)member, BW_MON_FIELD_OT_ID, 0);
             pid = get_value((void *)member, BW_MON_FIELD_PERSONALITY, 0);
-            shiny = gen5_logic_is_shiny(ot_id, pid) ? 1 : roll_shiny();
-            if (shiny > 0) {
-                pid = gen5_logic_set_shiny(ot_id, pid, 1);
-                set_value((void *)member, BW_MON_FIELD_PERSONALITY, pid);
+            if (gen5_logic_is_shiny(ot_id, pid)) {
+                shiny = 1;
+            } else {
+                shiny = roll_shiny();
+                if (shiny > 0) {
+                    pid = gen5_logic_set_shiny(ot_id, pid, 1);
+                    set_value((void *)member, BW_MON_FIELD_PERSONALITY, pid);
+                }
             }
             trace_starter("party-add-fallback", species, ot_id, pid, 2, shiny > 0);
         }
