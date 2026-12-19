@@ -1012,7 +1012,7 @@ static int loader_load(u32 index)
     if (root == NULL) {
         return 0;
     }
-    loader_diag(root, "load-begin mod-dir=%s root=%s", dir_name != NULL ? dir_name : "(null)", root);
+    loader_diag(root, "load-begin mod-dir=%s root=%s host-port=%s host-api=%u", dir_name != NULL ? dir_name : "(null)", root, BW_MOD_PORT_VERSION, (unsigned int)BW_MOD_API_VERSION);
     label = mod_label(dir_name, root);
     slot = loader_free_slot();
     if (slot < 0) {
@@ -1037,7 +1037,7 @@ static int loader_load(u32 index)
                 label);
     }
     if (bw_mod_manifest_apply(manifest) != 0) {
-        loader_diag(root, "manifest-rejected mod=%s (version or manifest validation)", label);
+        loader_diag(root, "manifest-rejected mod=%s host-port=%s host-api=%u (version or manifest validation)", label, BW_MOD_PORT_VERSION, (unsigned int)BW_MOD_API_VERSION);
         /* The mod is refused: the manifest layer has reported it, with
          * both numbers, and the mod is not loaded. */
         bw_mod_manifest_delete(manifest);
