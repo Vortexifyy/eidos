@@ -1,0 +1,4 @@
+language 1
+rule shiny_odds_1_2048 on mon.shiny
+    when setting.shiny.odds == 2
+    do set event.threshold 32
