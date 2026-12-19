@@ -1,12 +1,12 @@
 name = Gen 5 Shiny Control
 description = Configurable shiny odds and shiny-lock removal for Pokemon Black and White.
 author = Vortexifyy
-version = 0.3.0
+version = 0.4.0
 api = 7
 eidos = 0.2.10
 port = 0.2.10
 settings = settings.txt
 code = gen5_shiny_control.dll
 override = arm9:0x020173F0 wrap gen5_create_mon sig="void * (unsigned short, unsigned short, unsigned long long, unsigned short)"
+override = arm9:0x02017588 wrap gen5_setup_party_param_ex sig="void (void *, unsigned short, unsigned short, unsigned long long, unsigned int, unsigned long long)"
 override = arm9:0x020186C8 wrap gen5_create_personal_rnd sig="unsigned int (unsigned int, int, unsigned short, int, int, int)"
-override = arm9:0x02017430 wrap gen5_create_ex sig="void * (unsigned short, unsigned short, unsigned long long, unsigned int, unsigned long long, unsigned short)"
