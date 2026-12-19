@@ -35,6 +35,18 @@ static int gen5_logic_is_overridable_species(int species)
         return 0;
     }
 }
+static u32 gen5_logic_odds_denominator(int choice)
+{
+    static const u32 denominators[] = {
+        8192u, 4096u, 2048u, 1024u, 512u, 256u,
+        128u, 64u, 32u, 16u, 8u, 1u
+    };
+    if (choice < 0 || choice >= (int)(sizeof(denominators) / sizeof(denominators[0]))) {
+        choice = 0;
+    }
+    return denominators[choice];
+}
+
 static int gen5_logic_is_shiny(u32 ot_id, u32 personality)
 {
     u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);

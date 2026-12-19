@@ -53,17 +53,9 @@ static SlotOriginalFn slot_original(void)
 
 static u32 odds_denominator(void)
 {
-    static const u32 denominators[] = {
-        8192u, 4096u, 2048u, 1024u, 512u, 256u,
-        128u, 64u, 32u, 16u, 8u, 1u
-    };
     int choice = (g_services != NULL && g_services->setting_get != NULL)
         ? g_services->setting_get("shiny.odds") : 0;
-
-    if (choice < 0 || choice >= (int)(sizeof(denominators) / sizeof(denominators[0]))) {
-        choice = 0;
-    }
-    return denominators[choice];
+    return gen5_logic_odds_denominator(choice);
 }
 
 static int roll_shiny(void)
