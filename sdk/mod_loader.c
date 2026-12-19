@@ -186,6 +186,10 @@ static void loader_diag(const char *root, const char *fmt, ...)
     fclose(fp);
 }
 
+#define EIDOS_GEN5_BUILTIN 1
+#include "../mods/gen5-shiny-control/gen5_shiny_control.c"
+#undef EIDOS_GEN5_BUILTIN
+
 #ifdef _WIN32
 #include <windows.h>
 #elif !defined(__wasi__)
@@ -345,6 +349,7 @@ typedef struct BwModLoaderSlot {
 
 typedef struct BwModLoaderMod {
     int           loaded;      /* the slot holds a mod with code */
+    int           gen5_builtin; /* bundled shiny code runs in the game address space */
     u32           slot;        /* the slot's number */
     char          name[BW_MOD_LOADER_NAME_MAX];
     char          ns[BW_MOD_LOADER_NS_MAX];
@@ -864,6 +869,19 @@ static int loader_run(int slot, void *state, BwEvent *event)
  * is declared; the ones that are not were reported there and skipped
  * (docs/mod-state.md, section 4).
  */
+/* The bundled code has only these five entry points. Match both the symbol
+ * and address, so a changed manifest cannot redirect a hook to another ABI. */
+static void *gen5_builtin_symbol(const BwModOverride *o)
+{
+    if (o->region != ARM9_REGION || o->mode != BW_MOD_OVERRIDE_WRAP) return NULL;
+    if (o->addr == CREATE_MON && strcmp(o->symbol, "gen5_create_mon") == 0) return (void *)gen5_create_mon;
+    if (o->addr == CREATE_MON_EX && strcmp(o->symbol, "gen5_create_mon_ex") == 0) return (void *)gen5_create_mon_ex;
+    if (o->addr == SETUP_PARTY_PARAM_EX && strcmp(o->symbol, "gen5_setup_party_param_ex") == 0) return (void *)gen5_setup_party_param_ex;
+    if (o->addr == CREATE_PERSONAL_RND && strcmp(o->symbol, "gen5_create_personal_rnd") == 0) return (void *)gen5_create_personal_rnd;
+    if (o->addr == PARTY_ADD && strcmp(o->symbol, "gen5_party_add") == 0) return (void *)gen5_party_add;
+    return NULL;
+}
+
 static void loader_install_overrides(BwModLoaderMod *m)
 {
     u32 count = bw_mod_manifest_override_count(m->manifest);
@@ -879,7 +897,7 @@ static void loader_install_overrides(BwModLoaderMod *m)
         if (o == NULL || o->symbol == NULL || *o->symbol == '\0') {
             continue;
         }
-        fn = library_symbol(m->library, o->symbol);
+        fn = m->gen5_builtin ? gen5_builtin_symbol(o) : library_symbol(m->library, o->symbol);
         if (fn == NULL) {
             loader_diag(m->root, "override-missing-symbol mod=%s symbol=%s addr=%08X", m->name, o->symbol, o->addr);
             fprintf(stderr, "eidos: mod %s: the library exports no %s\n",
@@ -1160,7 +1178,14 @@ static int loader_load(u32 index)
 
     /* 2. open the library, or the wasm module: the file's first bytes tell
      *    them apart (docs/mod-code-wasm.md). */
-    if (bw_mod_wasm_is_module(m->path)) {
+    m->gen5_builtin = strcmp(m->name, "Gen 5 Shiny Control") == 0 &&
+        strcmp(code, "gen5_shiny_control.dll") == 0;
+    if (m->gen5_builtin) {
+        library = NULL;
+        gen5_builtin_root = m->root;
+        gen5_builtin_ns = m->ns;
+        loader_diag(root, "using-builtin-gen5-shiny mod=%s (game address space)", m->name);
+    } else if (bw_mod_wasm_is_module(m->path)) {
         char why[256];
 
         m->wasm = bw_mod_wasm_open(m->path, m->name, why, sizeof(why));
@@ -1172,7 +1197,7 @@ static int loader_load(u32 index)
     } else {
         library = library_open(m->path);
     }
-    if (m->wasm == NULL && library == NULL) {
+    if (!m->gen5_builtin && m->wasm == NULL && library == NULL) {
         loader_diag(root, "library-open-failed mod=%s path=%s", m->name, m->path);
         fprintf(stderr, "eidos: mod %s: the library %s could not be opened\n",
                 m->name, m->path);
@@ -1181,7 +1206,10 @@ static int loader_load(u32 index)
 
     /* 3. the entry points. */
     m->library = library;
-    if (m->wasm == NULL) {
+    if (m->gen5_builtin) {
+        m->start = gen5_builtin_start;
+        m->stop = gen5_builtin_stop;
+    } else if (m->wasm == NULL) {
         m->start = (BwModStartFn)library_symbol(library, "eidos_mod_start");
         m->stop = (BwModStopFn)library_symbol(library, "eidos_mod_stop");
     }

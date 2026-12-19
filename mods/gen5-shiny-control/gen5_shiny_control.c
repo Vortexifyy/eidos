@@ -13,7 +13,17 @@
 #include "mod_api.h"
 #include "mod_state.h"
 #include "gen5_shiny_logic.h"
+#ifndef EIDOS_GEN5_BUILTIN
 #include <windows.h>
+#else
+#include "mod_slot.h"
+#include "mod_menu.h"
+#define eidos_mod_start gen5_builtin_start
+#define eidos_mod_stop gen5_builtin_stop
+/* The built-in runs inside the game address space, including wasm32. */
+static const char *gen5_builtin_root;
+static const char *gen5_builtin_ns;
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -68,6 +78,12 @@ static u32 odds_denominator(void);
 static void trace_starter(const char *stage, u32 species, u32 ot_id,
                           u32 pid, int mode, int changed)
 {
+#ifdef EIDOS_GEN5_BUILTIN
+    loader_diag(gen5_builtin_root, "gen5 %s species=%lu ot=%08lx pid=%08lx shiny=%d mode=%d changed=%d odds=1/%lu",
+                stage, (unsigned long)species, (unsigned long)ot_id,
+                (unsigned long)pid, gen5_logic_is_shiny(ot_id, pid),
+                mode, changed, (unsigned long)odds_denominator());
+#else
     char line[512];
     char path[MAX_PATH];
     DWORD n;
@@ -124,6 +140,7 @@ static void trace_starter(const char *stage, u32 species, u32 ot_id,
         fflush(fp);
         fclose(fp);
     }
+#endif
 }
 
 static const BwModServices *g_services;
@@ -139,16 +156,29 @@ static int g_last_setup_valid;
 
 static SlotOriginalFn slot_original(void)
 {
+#ifdef EIDOS_GEN5_BUILTIN
+    return bw_mod_slot_original;
+#else
     HMODULE host = GetModuleHandleW(NULL);
     return host != NULL
         ? (SlotOriginalFn)(void *)GetProcAddress(host, "bw_mod_slot_original")
         : NULL;
+#endif
 }
 
 static u32 odds_denominator(void)
 {
+#ifdef EIDOS_GEN5_BUILTIN
+    char saved_ns[128];
+    int choice;
+    snprintf(saved_ns, sizeof(saved_ns), "%s", bw_mod_menu_namespace());
+    bw_mod_menu_set_namespace(gen5_builtin_ns);
+    choice = bw_mod_menu_setting_get("shiny.odds");
+    bw_mod_menu_set_namespace(saved_ns);
+#else
     int choice = (g_services != NULL && g_services->setting_get != NULL)
         ? g_services->setting_get("shiny.odds") : 0;
+#endif
     return gen5_logic_odds_denominator(choice);
 }
 
@@ -515,7 +545,12 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
     trace_starter("mod-start", 0, 0, 0, 0, 0);
 
     if (g_services->rand_seed != NULL) {
+#ifdef EIDOS_GEN5_BUILTIN
+        if (g_services->ticks_ms != NULL)
+            g_services->rand_seed((u64)g_services->ticks_ms());
+#else
         g_services->rand_seed((u64)GetTickCount64());
+#endif
     }
     if (mod_state != NULL) {
         *mod_state = NULL;
@@ -533,3 +568,8 @@ void eidos_mod_stop(void *mod_state)
     memset(g_processed_mons, 0, sizeof(g_processed_mons));
     g_processed_next = 0;
 }
+
+#ifdef EIDOS_GEN5_BUILTIN
+#undef eidos_mod_start
+#undef eidos_mod_stop
+#endif
