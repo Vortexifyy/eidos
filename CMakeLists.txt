@@ -3331,6 +3331,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
                 $<TARGET_FILE:eidos_boot> -o $<TARGET_FILE:eidos_boot>
         VERBATIM)
 endif()
+# Native Windows mods with raw wrap hooks resolve the slot-chain helper
+# (bw_mod_slot_original) from the host executable at load time. Export the
+# host symbols so GetProcAddress can find that helper from a mod DLL.
+if(WIN32 AND NOT MSVC)
+    target_link_options(eidos_boot PRIVATE "-Wl,--export-all-symbols")
+endif()
+
 # The executable's icon on Windows (assets/eidos.rc; tools/mkicon.py makes
 # assets/icon.ico from assets/icon.png).
 if(WIN32)
