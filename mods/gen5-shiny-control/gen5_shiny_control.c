@@ -1,12 +1,13 @@
 /*
  * Gen 5 Shiny Control for Eidos.
  *
- * This is a creation-time hook. It never hooks the shiny-query function, so
- * changing the setting cannot retroactively change an existing Pokemon.
+ * Both hooks operate at Pokemon creation time. The mod never hooks the
+ * shiny-query function, so changing the setting cannot retroactively change
+ * an existing Pokemon.
  *
- * Target: the pinned Black/White ARM9 POKE_TOOL_CreatePersonalRnd at
- * 0x020186C8. Its final argument is:
- *   0 = force non-shiny, 1 = force shiny, 2 = game's normal roll.
+ * CreatePersonalRnd handles normal personality generation. CreateEx also
+ * handles scripted creation paths which supply a prebuilt personality
+ * directly, including obtainable static/gift/event Pokemon.
  */
 #include <stddef.h>
 #include "mod_api.h"
@@ -14,17 +15,25 @@
 #include <windows.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
+#define CREATE_EX 0x02017430u
 #define CREATE_PERSONAL_RND 0x020186C8u
 
 typedef void *(*SlotOriginalFn)(unsigned int region, unsigned int addr);
 typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
-                                   int gender_mode, int gender_ratio,
+                                   int ratio_mode, int shiny_wanted,
                                    int shiny_mode);
+typedef void *(*CreateExFn)(u16 species, u16 level, u64 ot_id, u32 ivs,
+                            u64 personality, u16 heap_id);
 
 static const BwModServices *g_services;
 
-/* Raw-hook helpers are exported by the Eidos host. Resolve them at runtime
- * so the mod DLL does not need a link-time import library for the EXE. */
+/* A generated personality is often passed straight into CreateEx. Remember
+ * it so the second hook does not apply the odds a second time. */
+static int g_pending_valid;
+static u32 g_pending_ot;
+static u32 g_pending_personality;
+static int g_pending_species;
+
 static SlotOriginalFn slot_original(void)
 {
     HMODULE host = GetModuleHandleW(NULL);
@@ -48,9 +57,9 @@ static u32 odds_denominator(void)
     return denominators[choice];
 }
 
-/* Gen V Black/White's documented shiny-locked encounter species.
- * The hook only lifts the game's forced-non-shiny mode for this allowlist;
- * all other explicit non-shiny requests remain untouched. */
+/* These are the six species with shiny-locked obtainable encounters in
+ * Black/White. The override is limited to these species when the game
+ * explicitly requests a non-shiny personality. */
 static int is_black_white_shiny_locked_species(int species)
 {
     switch (species) {
@@ -73,13 +82,47 @@ static int roll_shiny(void)
         return 1;
     }
     if (g_services == NULL || g_services->rand_next == NULL) {
-        return 0; /* fail closed to the game's non-shiny path */
+        return 0;
     }
+    /* Every supported denominator is a power of two, so modulo is unbiased. */
     return (g_services->rand_next() % denominator) == 0u;
 }
 
+static int is_shiny(u32 ot_id, u32 personality)
+{
+    u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
+    u32 value = key ^ (personality >> 16) ^ (personality & 0xFFFFu);
+    return value < 8u;
+}
+
+/* Preserve the lower PID half and set the shiny XOR to exactly 0 or 8. */
+static u32 set_shiny_state(u32 ot_id, u32 personality, int shiny)
+{
+    u32 low = personality & 0xFFFFu;
+    u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);
+    u32 high = low ^ key ^ (shiny ? 0u : 8u);
+    return (personality & 0xFFFF0000u) | (high << 16);
+}
+
+static void remember_generated(u32 ot_id, int species, u32 personality)
+{
+    g_pending_ot = ot_id;
+    g_pending_species = species;
+    g_pending_personality = personality;
+    g_pending_valid = 1;
+}
+
+static int consume_generated(u32 ot_id, int species, u32 personality)
+{
+    int match = g_pending_valid && g_pending_ot == ot_id &&
+                g_pending_species == species &&
+                g_pending_personality == personality;
+    g_pending_valid = 0;
+    return match;
+}
+
 u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
-                             int gender_mode, int gender_ratio,
+                             int ratio_mode, int shiny_wanted,
                              int shiny_mode)
 {
     SlotOriginalFn get_original = slot_original();
@@ -87,25 +130,62 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
         ? (CreatePersonalRndFn)get_original(ARM9_REGION, CREATE_PERSONAL_RND)
         : NULL;
     int effective_mode = shiny_mode;
+    u32 personality;
 
+    g_pending_valid = 0;
     if (original == NULL) {
         return 0;
     }
 
-    /* Keep explicit forced-shiny behavior from the game. */
+    /* Preserve explicit force-shiny requests from the game. */
     if (shiny_mode == 1) {
-        return original(ot_id, species, form, gender_mode, gender_ratio, 1);
+        personality = original(ot_id, species, form, ratio_mode,
+                               shiny_wanted, 1);
+        remember_generated(ot_id, species, personality);
+        return personality;
     }
 
-    /* A normal roll is replaced with the selected odds. A forced-non-shiny
-     * request is only relaxed for the known BW lock species. */
+    /* Apply selected odds to ordinary rolls, and lift the game's forced
+     * non-shiny mode only for the six known BW shiny-locked species. */
     if (shiny_mode == 2 ||
         (shiny_mode == 0 && is_black_white_shiny_locked_species(species))) {
         effective_mode = roll_shiny() ? 1 : 0;
     }
 
-    return original(ot_id, species, form, gender_mode, gender_ratio,
-                    effective_mode);
+    personality = original(ot_id, species, form, ratio_mode,
+                           shiny_wanted, effective_mode);
+    remember_generated(ot_id, species, personality);
+    return personality;
+}
+
+void *gen5_create_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
+                    u64 personality, u16 heap_id)
+{
+    SlotOriginalFn get_original = slot_original();
+    CreateExFn original = get_original != NULL
+        ? (CreateExFn)get_original(ARM9_REGION, CREATE_EX)
+        : NULL;
+    u32 trainer_id = (u32)ot_id;
+    u32 pid = (u32)personality;
+
+    if (original == NULL) {
+        return NULL;
+    }
+
+    /* The common script path has already passed through CreatePersonalRnd.
+     * Do not roll twice or disturb its explicit shiny/non-shiny mode. */
+    if (!consume_generated(trainer_id, (int)species, pid)) {
+        /* Some scripted/event records arrive here with a supplied PID and
+         * bypass CreatePersonalRnd. Preserve already-shiny gifts; otherwise
+         * apply the odds at this creation boundary. This also removes the
+         * shiny lock from obtainable fixed-PID species in the allowlist. */
+        if (!is_shiny(trainer_id, pid)) {
+            pid = set_shiny_state(trainer_id, pid, roll_shiny());
+            personality = (personality & 0xFFFFFFFF00000000ull) | pid;
+        }
+    }
+
+    return original(species, level, ot_id, ivs, personality, heap_id);
 }
 
 int eidos_mod_start(const BwModHost *host, void **mod_state)
@@ -114,8 +194,8 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
         return 1;
     }
     g_services = host->services;
+    g_pending_valid = 0;
     if (g_services->rand_seed != NULL) {
-        /* Avoid the service's documented fixed default seed across runs. */
         g_services->rand_seed((u64)GetTickCount64());
     }
     if (mod_state != NULL) {
@@ -128,4 +208,5 @@ void eidos_mod_stop(void *mod_state)
 {
     (void)mod_state;
     g_services = NULL;
+    g_pending_valid = 0;
 }
