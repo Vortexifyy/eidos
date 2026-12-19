@@ -114,6 +114,10 @@ int eidos_mod_start(const BwModHost *host, void **mod_state)
         return 1;
     }
     g_services = host->services;
+    if (g_services->rand_seed != NULL) {
+        /* Avoid the service's documented fixed default seed across runs. */
+        g_services->rand_seed((u64)GetTickCount64());
+    }
     if (mod_state != NULL) {
         *mod_state = NULL;
     }
