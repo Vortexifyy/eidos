@@ -15,15 +15,21 @@
 #include <windows.h>
 
 #define ARM9_REGION 0xFFFFFFFFu
+#define CREATE_MON 0x020173F0u
 #define CREATE_EX 0x02017430u
+#define GET_PARTY_VALUE 0x02017E1Cu
+#define SET_PARTY_VALUE 0x02017E40u
 #define CREATE_PERSONAL_RND 0x020186C8u
 
 typedef void *(*SlotOriginalFn)(unsigned int region, unsigned int addr);
 typedef u32 (*CreatePersonalRndFn)(u32 ot_id, int species, u16 form,
                                    int ratio_mode, int shiny_wanted,
                                    int shiny_mode);
+typedef void *(*CreateMonFn)(u16 species, u16 level, u64 ot_id, u16 heap_id);
 typedef void *(*CreateExFn)(u16 species, u16 level, u64 ot_id, u32 ivs,
                             u64 personality, u16 heap_id);
+typedef u32 (*GetPartyValueFn)(void *mon, u32 field, u32 arg);
+typedef void (*SetPartyValueFn)(void *mon, u32 field, u32 value);
 
 static const BwModServices *g_services;
 
@@ -82,7 +88,7 @@ static int roll_shiny(void)
         return 1;
     }
     if (g_services == NULL || g_services->rand_next == NULL) {
-        return 0;
+        return -1;
     }
     /* Every supported denominator is a power of two, so modulo is unbiased. */
     return (g_services->rand_next() % denominator) == 0u;
@@ -149,13 +155,55 @@ u32 gen5_create_personal_rnd(u32 ot_id, int species, u16 form,
      * non-shiny mode only for the six known BW shiny-locked species. */
     if (shiny_mode == 2 ||
         (shiny_mode == 0 && is_black_white_shiny_locked_species(species))) {
-        effective_mode = roll_shiny() ? 1 : 0;
+        {
+            int shiny = roll_shiny();
+            if (shiny >= 0) {
+                effective_mode = shiny ? 1 : 0;
+            }
+        }
     }
 
     personality = original(ot_id, species, form, ratio_mode,
                            shiny_wanted, effective_mode);
     remember_generated(ot_id, species, personality);
     return personality;
+}
+
+
+/* POKE_TOOL_Create uses SetupPartyParam's random-personality sentinel rather
+ * than CreatePersonalRnd. Read and update the just-created record through the
+ * game's accessors so this common constructor gets the same odds. */
+void *gen5_create_mon(u16 species, u16 level, u64 ot_id, u16 heap_id)
+{
+    SlotOriginalFn get_original = slot_original();
+    CreateMonFn original = get_original != NULL
+        ? (CreateMonFn)get_original(ARM9_REGION, CREATE_MON) : NULL;
+    GetPartyValueFn get_value = get_original != NULL
+        ? (GetPartyValueFn)get_original(ARM9_REGION, GET_PARTY_VALUE) : NULL;
+    SetPartyValueFn set_value = get_original != NULL
+        ? (SetPartyValueFn)get_original(ARM9_REGION, SET_PARTY_VALUE) : NULL;
+    void *mon;
+    u32 trainer_id;
+    u32 pid;
+
+    if (original == NULL) {
+        return NULL;
+    }
+    mon = original(species, level, ot_id, heap_id);
+    if (mon == NULL || get_value == NULL || set_value == NULL) {
+        return mon;
+    }
+
+    trainer_id = get_value(mon, BW_MON_FIELD_OT_ID, 0);
+    pid = get_value(mon, BW_MON_FIELD_PERSONALITY, 0);
+    if (!is_shiny(trainer_id, pid)) {
+        int shiny = roll_shiny();
+        if (shiny >= 0) {
+            set_value(mon, BW_MON_FIELD_PERSONALITY,
+                      set_shiny_state(trainer_id, pid, shiny));
+        }
+    }
+    return mon;
 }
 
 void *gen5_create_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
@@ -180,8 +228,11 @@ void *gen5_create_ex(u16 species, u16 level, u64 ot_id, u32 ivs,
          * apply the odds at this creation boundary. This also removes the
          * shiny lock from obtainable fixed-PID species in the allowlist. */
         if (!is_shiny(trainer_id, pid)) {
-            pid = set_shiny_state(trainer_id, pid, roll_shiny());
-            personality = (personality & 0xFFFFFFFF00000000ull) | pid;
+            int shiny = roll_shiny();
+            if (shiny >= 0) {
+                pid = set_shiny_state(trainer_id, pid, shiny);
+                personality = (personality & 0xFFFFFFFF00000000ull) | pid;
+            }
         }
     }
 
