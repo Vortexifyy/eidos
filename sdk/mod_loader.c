@@ -152,6 +152,39 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
+
+/* Persistent native-mod diagnostics. Unlike stderr, this is visible to
+ * players running the GUI build. Keep the log beside the mod manifest so
+ * every load attempt has a discoverable record, even if the DLL never starts. */
+static void loader_diag(const char *root, const char *fmt, ...)
+{
+    char path[1200];
+    FILE *fp;
+    va_list ap;
+    int n;
+
+    if (root == NULL || *root == '\0') return;
+    n = snprintf(path, sizeof(path), "%s/eidos-loader-diagnostics.log", root);
+    if (n <= 0 || (size_t)n >= sizeof(path)) return;
+    fp = fopen(path, "a");
+#ifdef _WIN32
+    if (fp == NULL) {
+        const char *temp = getenv("TEMP");
+        if (temp != NULL && *temp != '\0') {
+            n = snprintf(path, sizeof(path), "%s/eidos-loader-diagnostics.log", temp);
+            if (n > 0 && (size_t)n < sizeof(path)) fp = fopen(path, "a");
+        }
+    }
+#endif
+    if (fp == NULL) return;
+    va_start(ap, fmt);
+    vfprintf(fp, fmt, ap);
+    va_end(ap);
+    fputc('\n', fp);
+    fflush(fp);
+    fclose(fp);
+}
 
 #ifdef _WIN32
 #include <windows.h>
@@ -836,6 +869,7 @@ static void loader_install_overrides(BwModLoaderMod *m)
     u32 count = bw_mod_manifest_override_count(m->manifest);
     u32 i;
 
+    loader_diag(m->root, "override-install-begin mod=%s count=%lu", m->name, (unsigned long)count);
     for (i = 0; i < count; i++) {
         const BwModOverride *o;
         void *fn;
@@ -847,6 +881,7 @@ static void loader_install_overrides(BwModLoaderMod *m)
         }
         fn = library_symbol(m->library, o->symbol);
         if (fn == NULL) {
+            loader_diag(m->root, "override-missing-symbol mod=%s symbol=%s addr=%08X", m->name, o->symbol, o->addr);
             fprintf(stderr, "eidos: mod %s: the library exports no %s\n",
                     m->name, o->symbol);
             continue;
@@ -857,16 +892,19 @@ static void loader_install_overrides(BwModLoaderMod *m)
         }
         if (bw_mod_slot_install_mode(o->region, o->addr, fn, m->name,
                                      o->mode) != 0) {
+            loader_diag(m->root, "override-install-failed mod=%s symbol=%s region=%08X addr=%08X", m->name, o->symbol, o->region, o->addr);
             fprintf(stderr,
                     "eidos: mod %s: the override %u:0x%08X could not be "
                     "installed\n", m->name, o->region, o->addr);
             continue;
         }
+        loader_diag(m->root, "override-installed mod=%s symbol=%s region=%08X addr=%08X mode=%d", m->name, o->symbol, o->region, o->addr, o->mode);
         m->overrides[m->override_count].region = o->region;
         m->overrides[m->override_count].addr = o->addr;
         m->overrides[m->override_count].fn = fn;
         m->override_count++;
     }
+    loader_diag(m->root, "override-install-end mod=%s installed=%lu", m->name, (unsigned long)m->override_count);
     /* The ARM9's stored code pointers were written at the reset, before any
      * mod was loaded, so they hold the build's own functions.  Now that this
      * mod's hooks are in the registry, put them there (sdk/armdata.c).  An
@@ -974,6 +1012,7 @@ static int loader_load(u32 index)
     if (root == NULL) {
         return 0;
     }
+    loader_diag(root, "load-begin mod-dir=%s root=%s", dir_name != NULL ? dir_name : "(null)", root);
     label = mod_label(dir_name, root);
     slot = loader_free_slot();
     if (slot < 0) {
@@ -993,10 +1032,12 @@ static int loader_load(u32 index)
     }
     m->manifest = manifest;
     if (bw_mod_manifest_parse_dir(manifest, root, dir_name) != 0) {
+        loader_diag(root, "manifest-parse-failed mod=%s", label);
         fprintf(stderr, "eidos: mod %s: the manifest could not be read\n",
                 label);
     }
     if (bw_mod_manifest_apply(manifest) != 0) {
+        loader_diag(root, "manifest-rejected mod=%s (version or manifest validation)", label);
         /* The mod is refused: the manifest layer has reported it, with
          * both numbers, and the mod is not loaded. */
         bw_mod_manifest_delete(manifest);
@@ -1132,6 +1173,7 @@ static int loader_load(u32 index)
         library = library_open(m->path);
     }
     if (m->wasm == NULL && library == NULL) {
+        loader_diag(root, "library-open-failed mod=%s path=%s", m->name, m->path);
         fprintf(stderr, "eidos: mod %s: the library %s could not be opened\n",
                 m->name, m->path);
         return 0;
@@ -1144,6 +1186,7 @@ static int loader_load(u32 index)
         m->stop = (BwModStopFn)library_symbol(library, "eidos_mod_stop");
     }
     if (m->wasm == NULL && (m->start == NULL || m->stop == NULL)) {
+        loader_diag(root, "entrypoints-missing mod=%s start=%d stop=%d", m->name, m->start != NULL, m->stop != NULL);
         fprintf(stderr,
                 "eidos: mod %s: the library exports no %s, so the mod is not "
                 "loaded\n", m->name,
@@ -1288,6 +1331,7 @@ static int loader_load(u32 index)
         loader_leave_mod(saved_ns, saved_api);
     }
     if (rc != 0) {
+        loader_diag(root, "mod-start-failed mod=%s rc=%d", m->name, rc);
         fprintf(stderr,
                 "eidos: mod %s: the start entry point returned %d, so the mod "
                 "is not loaded\n", m->name, rc);
@@ -1307,6 +1351,7 @@ static int loader_load(u32 index)
         return 0;
     }
     m->started = 1;
+    loader_diag(root, "mod-start-succeeded mod=%s api=%u", m->name, (unsigned int)m->host.api);
     {
         u32 i;
 
