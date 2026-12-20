@@ -997,7 +997,7 @@ int main(void)
             T_ROOT "/e/strings.en.txt", T_MODS "/epsilon/settings.ini",
             T_MODS "/epsilon/settings.ini.tmp"
         };
-        u32 e, o, lives = 99, cap = 99, tag = 99, lob = 99, cond = 99, miss = 99;
+        u32 e, o, lives = 99, cap = 99, tag = 99, lob = 99, cond = 99, miss = 99, fixed = 99;
         char buf[160];
         size_t i;
 
@@ -1025,11 +1025,14 @@ int main(void)
                                                  "option e.tag choice \"Tagged\" @e.cap.off|@e.cap.gym @solo\n"
                                                  "option e.lob choice \"Lobby\" @e.cap.off|@e.cap.gym @lobby\n"
                                                  "option e.cond bool \"Shown\" on ?e.cap=@e.cap.gym\n"
+                                                 "option shiny.odds int \"Shiny odds: 1/512 (fixed)\" 4 4 4 ?shiny.odds!=4\n"
                                                  "tab @e.tab\n"
                                                  "option e.miss bool @e.missing off\n"
                                                  "tab \"A tab title longer than it may be\"\n"
                                                  "option e.long bool \"On the long tab\" on\n"
                                                  "tab @e.a.key.longer.than.a.title.may.be\n") == 0);
+        BW_REQUIRE("legacy odds choices folder", make_dirs(T_MODS "/epsilon") == 0);
+        BW_REQUIRE("legacy 1/8 odds choice", write_file(T_MODS "/epsilon/settings.ini", "shiny.odds = 10\n") == 0);
         bw_clear_mods();
         BW_REQUIRE("the fifth mod is added", bw_add_mod_root(T_ROOT "/e") == 0);
         bw_mod_menu_open();
@@ -1047,9 +1050,14 @@ int main(void)
             if (strcmp(k, "e.lob") == 0) lob = o;
             if (strcmp(k, "e.cond") == 0) cond = o;
             if (strcmp(k, "e.miss") == 0) miss = o;
+            if (strcmp(k, "shiny.odds") == 0) fixed = o;
         }
         BW_REQUIRE("every option is declared",
-                   lives < 99 && cap < 99 && tag < 99 && lob < 99 && cond < 99 && miss < 99);
+                   lives < 99 && cap < 99 && tag < 99 && lob < 99 && cond < 99 && miss < 99 && fixed < 99);
+        BW_CHECK_EQ("fixed odds discards legacy choice", bw_mod_menu_option_value(e, fixed), 4);
+        BW_CHECK_EQ("fixed odds is hidden", bw_mod_menu_option_shown(e, fixed), 0);
+        BW_CHECK_EQ("fixed odds rejects other values", bw_mod_menu_option_set(e, fixed, 10), -1);
+        BW_CHECK_EQ("fixed odds accepts its only value", bw_mod_menu_option_set(e, fixed, 4), 0);
         BW_CHECK_EQ("a label from the language's file",
                     strcmp(bw_mod_menu_option_label(e, lives), "Lives left"), 0);
         BW_CHECK_EQ("a help line from the plain file", strcmp(bw_mod_menu_option_help(e, lives), "How many."), 0);

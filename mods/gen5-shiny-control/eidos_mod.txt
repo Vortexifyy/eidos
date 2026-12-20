@@ -1,5 +1,5 @@
 name = Gen 5 Shiny Control
-description = Configurable shiny odds and shiny-lock removal for Pokemon Black and White.
+description = Fixed 1/512 shiny odds and shiny-lock removal for Pokemon Black and White.
 author = Vortexifyy
 version = 0.4.4
 api = 7

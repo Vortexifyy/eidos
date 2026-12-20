@@ -1,3 +1,5 @@
-# Odds are applied at Pokemon creation, including scripted personalities and
-# the final daycare egg personality. Existing Pokemon are never changed later.
-option shiny.odds choice "Shiny odds" 1/8192|1/4096|1/2048|1/1024|1/512|1/256|1/128|1/64|1/32|1/16|1/8|1/1
+# Fixed Gen 5 shiny odds: 1/512, applied only during Pokemon creation.
+# Eidos 0.2.10's bundled mod maps setting value 4 to denominator 512.
+# The fixed integer range rejects every legacy saved odds choice except 4.
+# The self-condition hides the selector without removing the runtime key.
+option shiny.odds int "Shiny odds: 1/512 (fixed)" 4 4 4 ?shiny.odds!=4

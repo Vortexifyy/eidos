@@ -161,9 +161,15 @@ do not add to the total. The counter is independent of the shiny odds mod.
 
 ### Testing the Gen 5 shiny-hunt changes
 
-Set Gen 5 Shiny Control to 1/8, enable the encounter counter, save before
-choosing a starter and soft-reset (L + R + Start + Select) between attempts.
-The counter should rise by one for the starter, and not for the rival.
+The current configuration fixes Gen 5 Shiny Control to **1/512** for Black
+and White. Apply `mods/gen5-shiny-control/Apply-1-512.bat` alongside its
+PowerShell script and settings.txt to update existing profiles without
+rebuilding the Windows executable. The diagnostic threshold is 128 out of
+65536. For future developer-only tests, the pure RNG/creation code still
+understands the historical choice indices.
+
+Enable the encounter counter, save before choosing a starter and soft-reset
+(L + R + Start + Select) between attempts. The counter should rise by one for the starter, and not for the rival.
 The HUD appears during the counted wild battle or the first battle after
 receiving the starter; it hides on battle end and never shows on the field.
 Other gifts and eggs still count, and the total is visible in Settings.
@@ -171,9 +177,8 @@ Release the reset chord before pressing it again; keys held at a restart
 are ignored until released so a single press cannot cause repeated reloads.
 
 The loader diagnostic now prints one decimal roll per custom shiny check,
-e.g. `gen5 shiny-roll species=501 odds=1/8 roll=8192 threshold=8192 shiny=false miss_by=1`.
-A roll strictly below the threshold wins (0–65535; threshold 128 at 1/512,
-8192 at 1/8, and 65536 at 1/1); `miss_by` is the distance from the largest
+e.g. `gen5 shiny-roll species=501 odds=1/512 roll=128 threshold=128 shiny=false miss_by=1`.
+A roll strictly below the threshold wins (0–65535; threshold 128 at 1/512); `miss_by` is the distance from the largest
 winning value, or zero on a hit. These are the real independent RNG rolls,
 not the PID XOR after forcing a shiny. A compact `gen5 hooks-ready` line
 marks each reload, with `gen5 rng-ready` only once per process. If the Windows
