@@ -19,6 +19,8 @@
 #include <stdlib.h>
 
 #include "icon_rgba.h"
+#include "encounter_counter.h"
+#include "font.h"
 #include "input.h"
 #include "mod_panel_draw.h"
 #include "platform.h"
@@ -52,6 +54,9 @@ struct EidosPlatform {
     u32 panel_gen;                 /* the model's generation last uploaded  */
     int panel_gen_ok;              /* ... and whether there was one         */
     int panel_w, panel_h;          /* the picture's size last uploaded      */
+    SDL_Texture *counter_tex;
+    unsigned counter_hud_count;
+    int counter_hud_ok, counter_hud_unsaved;
 
     /* the one-screen layout (EIDOS_LAYOUT_ONE): what the interface layer
      * asked the presenter to show this frame, and the mouse */
@@ -1629,6 +1634,88 @@ static void one_state(EidosPlatform *p, int ow, int oh)
     }
 }
 
+/* A small independent HUD, never baked into a DS screen or game save.
+ * It uses the same built-in bitmap font as the setup window. */
+#define COUNTER_HUD_W 148
+#define COUNTER_HUD_H 17
+static void counter_hud(EidosPlatform *p, int ow, int oh)
+{
+    char text[24];
+    u8 rgba[COUNTER_HUD_W * COUNTER_HUD_H * 4];
+    unsigned count = bw_encounter_counter_count();
+    int x, y, i, sx, sy, sw, sh;
+    int unsaved = bw_encounter_counter_unsaved();
+    int k = oh >= 900 ? 3 : oh >= 450 ? 2 : 1;
+    SDL_Rect rect;
+    if (!bw_encounter_counter_enabled() || ow < 1 || oh < 1) {
+        if (p->gl) eidos_gpu_one_canvas(p->gl, 2, NULL, 0, 0, NULL);
+        return;
+    }
+    eidos_platform_safe_area(p, &sx, &sy, &sw, &sh);
+    if (sw <= 0 || sh <= 0) { sx = sy = 0; sw = ow; sh = oh; }
+    while (k > 1 && COUNTER_HUD_W * k + 12 > sw) --k;
+    rect.x = sx + 6;
+    rect.y = sy + 6;
+    rect.w = COUNTER_HUD_W * k;
+    rect.h = COUNTER_HUD_H * k;
+    if (rect.w + 12 > sw || rect.h + 12 > sh) {
+        if (p->gl) eidos_gpu_one_canvas(p->gl, 2, NULL, 0, 0, NULL);
+        return;
+    }
+    if (p->counter_hud_ok && count == p->counter_hud_count &&
+        unsaved == p->counter_hud_unsaved) {
+        if (p->gl) {
+            eidos_gpu_one_canvas(p->gl, 2, NULL, COUNTER_HUD_W, COUNTER_HUD_H, &rect);
+            return;
+        }
+        if (p->counter_tex) {
+            SDL_FRect dst = {(float)rect.x, (float)rect.y, (float)rect.w, (float)rect.h};
+            SDL_RenderTexture(p->renderer, p->counter_tex, NULL, &dst);
+            return;
+        }
+    }
+    snprintf(text, sizeof text, "ENCOUNTERS: %u%s", count, unsaved ? "!" : "");
+    for (y = 0; y < COUNTER_HUD_H; y++) for (x = 0; x < COUNTER_HUD_W; x++) {
+        u8 *px = rgba + (y * COUNTER_HUD_W + x) * 4;
+        int edge = y == 0 || y == COUNTER_HUD_H - 1 ||
+                   x == 0 || x == COUNTER_HUD_W - 1;
+        px[0] = edge ? 78 : 16; px[1] = edge ? 93 : 24;
+        px[2] = edge ? 108 : 35; px[3] = 236;
+    }
+    for (i = 0; text[i] && 5 + (i + 1) * EIDOS_FONT_ADVANCE < COUNTER_HUD_W; i++) {
+        const u8 *glyph = eidos_font_glyph((u32)text[i]);
+        for (y = 0; y < EIDOS_FONT_ROWS; y++) for (x = 0; x < EIDOS_FONT_COLS; x++) {
+            if (glyph[y] & (1u << (EIDOS_FONT_COLS - 1 - x))) {
+                u8 *px = rgba + ((4 + y) * COUNTER_HUD_W + 5 + i * EIDOS_FONT_ADVANCE + x) * 4;
+                px[0] = px[1] = px[2] = px[3] = 255;
+            }
+        }
+    }
+    if (p->gl) {
+        eidos_gpu_one_canvas(p->gl, 2, rgba, COUNTER_HUD_W, COUNTER_HUD_H, &rect);
+        p->counter_hud_ok = 1;
+        p->counter_hud_count = count;
+        p->counter_hud_unsaved = unsaved;
+    } else if (p->renderer) {
+        /* The non-GPU fallback has no canvas compositor. */
+        if (!p->counter_tex) {
+            p->counter_tex = SDL_CreateTexture(p->renderer, SDL_PIXELFORMAT_RGBA32,
+                                               SDL_TEXTUREACCESS_STATIC, COUNTER_HUD_W, COUNTER_HUD_H);
+        }
+        if (p->counter_tex) {
+            SDL_FRect dst = {(float)rect.x, (float)rect.y, (float)rect.w, (float)rect.h};
+            if (SDL_UpdateTexture(p->counter_tex, NULL, rgba, COUNTER_HUD_W * 4)) {
+                p->counter_hud_ok = 1;
+                p->counter_hud_count = count;
+                p->counter_hud_unsaved = unsaved;
+            }
+            SDL_SetTextureBlendMode(p->counter_tex, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureScaleMode(p->counter_tex, SDL_SCALEMODE_NEAREST);
+            SDL_RenderTexture(p->renderer, p->counter_tex, NULL, &dst);
+        }
+    }
+}
+
 /* Draw both screen textures into the current output.  Used by present and
  * by every runtime change, so a new mode shows at once. */
 static void render(EidosPlatform *p)
@@ -1650,6 +1737,7 @@ static void render(EidosPlatform *p)
         SDL_Rect prect;
 
         one_state(p, ow, oh);
+        counter_hud(p, ow, oh);
 
         for (i = 0; i < 2; i++) {
             rects[i].x = vp.screen[i].x;
@@ -1700,6 +1788,7 @@ static void render(EidosPlatform *p)
         dst.h = (float)view.dst.h;
         SDL_RenderTexture(p->renderer, p->panel_tex, NULL, &dst);
     }
+    counter_hud(p, ow, oh);
     SDL_RenderPresent(p->renderer);
 }
 
@@ -2220,6 +2309,9 @@ void eidos_platform_quit(EidosPlatform *p)
     }
     if (p->panel_tex != NULL) {
         SDL_DestroyTexture(p->panel_tex);
+    }
+    if (p->counter_tex != NULL) {
+        SDL_DestroyTexture(p->counter_tex);
     }
     if (p->renderer != NULL) {
         SDL_DestroyRenderer(p->renderer);

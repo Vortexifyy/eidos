@@ -673,6 +673,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/plat_dir.c      # path kind and directory listing, Win32 and POSIX
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/plat_save.c     # save folder, mkdir, sync, replace: Win32 and POSIX
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/save.c          # the save folder and the atomic whole-file write
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/encounter_counter.c # persistent shiny-hunt counter
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/firmware.c      # user settings: firmware.ini, 0x02FFFC80, flash blocks
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/narc.c          # NARC framing, ARM9 rodata
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/game_globals.c  # the ARM9 globals the matched code names
@@ -2067,7 +2068,7 @@ add_test(NAME test_native_port_tools COMMAND ${Python3_EXECUTABLE}
 # rules, SHA-256 and the folder removal; test_mod_strings checks a mod's own
 # words per language (the strings files, name.<lang>, a rule's @key,
 # string_get).
-foreach(t test_mod_surface test_mod_event test_mod_state test_mod_declare test_mod_messages
+foreach(t test_encounter_counter test_mod_surface test_mod_event test_mod_state test_mod_declare test_mod_messages
           test_mod_text test_mod_script test_mod_rule test_mod_timer test_mod_export
           test_mod_menu test_mod_input test_mod_handoff test_mod_restart
           test_mod_avatar test_mod_net test_save_games test_save_tidy test_save_species test_egg_repair test_battle_handlers test_trainer_mons test_shops test_item_heal test_move_anims test_https

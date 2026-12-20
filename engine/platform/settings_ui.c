@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "settings.h"
+#include "encounter_counter.h"
 #include "mod_menu.h"
 #include "vfs.h"                /* BW_MOD_GAME_*: the game a mod is made for */
 #include "mod_net.h"
@@ -693,7 +694,9 @@ enum {
     ROW_MP_ROOM_LINE,     /* an Archipelago room's server (read only)      */
     ROW_MP_ROOM_SLOT,     /* the slot name to join as (text)              */
     ROW_MP_ROOM_PASS,     /* the room's password (text, may be empty)     */
-    ROW_MP_ROOM_JOIN      /* join the room: a new game in a free slot     */
+    ROW_MP_ROOM_JOIN,     /* join the room: a new game in a free slot     */
+    ROW_COUNTER_ENABLE,   /* persistent per-profile shiny-hunt tracking  */
+    ROW_COUNTER_COUNT     /* editable count, including zero to reset     */
 };
 
 typedef struct Row { int type; int arg; int arg2; } Row;
@@ -914,6 +917,7 @@ static int read_mp_games(char (**list)[BW_MP_GAME_NAME_MAX])
 #define KB_MOD_TEXT 4   /* a mod's text option: g_kb.mod, g_kb.opt */
 #define KB_AP_SLOT  5   /* an Archipelago room's slot name */
 #define KB_AP_PASS  6   /* and its password */
+#define KB_COUNTER  7   /* encounter count, decimal digits */
 
 /* The game's keyboard takes at most this many letters (decision 20 of the
  * mod API's version 6: the name entry's limit). */
@@ -1092,11 +1096,13 @@ static void build_session_rows(void)
 
 /* The mod option KB_MOD_TEXT opens for (keyboard_open clears g_kb). */
 static int g_kb_mod_next, g_kb_opt_next;
+static int g_counter_edit_bad;
 
 /* The game's keyboard opens for a text: the frame's result asks for it. */
 static int keyboard_open(int target)
 {
     const char *start = "";
+    char counter_start[16];
 
     memset(&g_kb, 0, sizeof g_kb);
     g_kb.target = target;
@@ -1123,6 +1129,11 @@ static int keyboard_open(int target)
         start = bw_mod_menu_option_text((u32)g_kb.mod, (u32)g_kb.opt, now, sizeof now);
         break;
     }
+    case KB_COUNTER:
+        g_kb.max = 9;
+        snprintf(counter_start, sizeof counter_start, "%u", bw_encounter_counter_count());
+        start = counter_start;
+        break;
     case KB_AP_SLOT:
         g_kb.max = (int)sizeof g_room.slot - 1;
         start = g_room.slot;
@@ -1156,6 +1167,10 @@ static int keyboard_open(int target)
             if (bw_mod_menu_option_word((u32)g_kb.mod, (u32)g_kb.opt)) {
                 flags |= EIDOS_PKB_NO_SPACE;
             }
+        } else if (target == KB_COUNTER) {
+            title = ui_tr("ENCOUNTERS");
+            sub = ui_tr("SET COUNT");
+            flags |= EIDOS_PKB_NO_SPACE;
         } else if (target == KB_AP_PASS) {
             title = ui_tr("ROOM");
             sub = ui_tr("PASSWORD");
@@ -1217,6 +1232,7 @@ const char *eidos_sui_keyboard_prompt(void)
     case KB_MOD_TEXT: return bw_mod_menu_option_label((u32)g_kb.mod, (u32)g_kb.opt);
     case KB_AP_SLOT:  return ui_tr("Slot name?");
     case KB_AP_PASS:  return ui_tr("Room password?");
+    case KB_COUNTER:  return ui_tr("Enter encounter total (0 resets it).");
     default:          return NULL;
     }
 }
@@ -1262,6 +1278,9 @@ void eidos_sui_keyboard_done(const char *text, int ok)
         break;
     case KB_MOD_TEXT:
         (void)bw_mod_menu_option_set_text((u32)g_kb.mod, (u32)g_kb.opt, buf);
+        break;
+    case KB_COUNTER:
+        g_counter_edit_bad = bw_encounter_counter_set_text(buf) != 0;
         break;
     case KB_AP_SLOT:
         /* a slot name holds no space (the join line is words) */
@@ -1378,6 +1397,10 @@ static void build_rows(void)
         }
         break;
     case TAB_EXTRAS:
+        if (bw_encounter_counter_available()) {
+            add_row(ROW_COUNTER_ENABLE, 0, 0);
+            add_row(ROW_COUNTER_COUNT, 0, 0);
+        }
         add_row(ROW_OPTION, EIDOS_OPT_EXTRAS_INSTANT_TEXT, 0);
         add_row(ROW_OPTION, EIDOS_OPT_TRANSITIONS, 0);
         if (eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {
@@ -3049,6 +3072,17 @@ static int sui_input(unsigned pressed, unsigned held)
         }
         return 0;
     }
+    if (r->type == ROW_COUNTER_ENABLE) {
+        if ((act & (0x10u | 0x20u)) || (pressed & 1u)) {
+            (void)bw_encounter_counter_set_enabled(!bw_encounter_counter_enabled());
+            return EIDOS_SUI_REDRAW | EIDOS_SUI_SFX_SELECT;
+        }
+        return 0;
+    }
+    if (r->type == ROW_COUNTER_COUNT) {
+        if (pressed & 1u) return EIDOS_SUI_REDRAW | keyboard_open(KB_COUNTER);
+        return 0;
+    }
     if (r->type == ROW_PANEL) {
         /* The run-status panel's switch: left and right turn it on and off
          * alike, and the model's own value is what the drawing asks for. */
@@ -3354,6 +3388,7 @@ int eidos_sui_row_adjustable(int row)
          * step: A opens the keyboard or presses it) */
         return bw_mod_menu_option_kind((u32)r->arg, (u32)r->arg2) < BW_MOD_SETTING_TEXT;
     case ROW_OPTION:
+    case ROW_COUNTER_ENABLE:
     case ROW_PANEL:
     case ROW_INJECT_MAX:
     case ROW_NET_RELAY_PORT:
@@ -3432,6 +3467,18 @@ int eidos_sui_touch(int row, int zone)
         }
         break;
     }
+    case ROW_COUNTER_ENABLE:
+        if (zone >= 0 && zone <= 1) {
+            (void)bw_encounter_counter_set_enabled(zone);
+            res = EIDOS_SUI_REDRAW | EIDOS_SUI_SFX_SELECT;
+        } else if (was) {
+            (void)bw_encounter_counter_set_enabled(!bw_encounter_counter_enabled());
+            res = EIDOS_SUI_REDRAW | EIDOS_SUI_SFX_SELECT;
+        }
+        break;
+    case ROW_COUNTER_COUNT:
+        if (was) return EIDOS_SUI_REDRAW | keyboard_open(KB_COUNTER);
+        break;
     case ROW_PANEL:
         /* The switch is drawn as two choices, off and on. */
         if (zone >= 0 && zone <= 1) {
@@ -3789,6 +3836,16 @@ void eidos_sui_row_text(int row, char *label, int nl, char *value, int nv)
         }
         break;
     }
+    case ROW_COUNTER_ENABLE:
+        put(label, nl, ui_tr("Encounter counter"));
+        put(value, nv, bw_encounter_counter_enabled() ? ui_tr(STR_ON) : ui_tr(STR_OFF));
+        break;
+    case ROW_COUNTER_COUNT:
+        put(label, nl, ui_tr("Set encounter count"));
+        snprintf(buf, sizeof buf, "%u%s", bw_encounter_counter_count(),
+                 bw_encounter_counter_unsaved() ? " !" : "");
+        put(value, nv, buf);
+        break;
     case ROW_PANEL:
         /* The run-status panel and the player's switch. */
         put(label, nl, ui_tr(STR_PANEL));
@@ -4126,6 +4183,12 @@ int eidos_sui_row_choices(int row, int *active, char names[3][20])
         return 0;
     }
     r = &g.rows[g.scroll + row - 1];
+    if (r->type == ROW_COUNTER_ENABLE) {
+        put(names[0], 20, ui_tr(STR_OFF));
+        put(names[1], 20, ui_tr(STR_ON));
+        if (active != NULL) *active = bw_encounter_counter_enabled() ? 1 : 0;
+        return 2;
+    }
     if (r->type == ROW_PANEL) {
         /* The panel's switch: two choices, off and on. */
         put(names[0], 20, ui_tr(STR_OFF));
@@ -4256,6 +4319,16 @@ void eidos_sui_help_line(int i, char *out, int n)
         case ROW_BIND:
             l[0] = HELP_BIND1;
             l[1] = HELP_BIND2;
+            break;
+        case ROW_COUNTER_ENABLE:
+            l[0] = "Count encounters and show the total while playing.";
+            l[1] = "Off pauses counting without erasing the total.";
+            break;
+        case ROW_COUNTER_COUNT:
+            l[0] = "Press A to enter a total; type 0 to reset.";
+            l[1] = bw_encounter_counter_unsaved() ? "Could not save the total to disk." :
+                   g_counter_edit_bad ? "Enter digits from 0 to 999999999." :
+                   "Saved separately from the game save.";
             break;
         case ROW_PANEL:
             l[0] = HELP_PANEL1;

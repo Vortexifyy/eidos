@@ -482,9 +482,9 @@ static struct {
     float fill[2];                 /* around a DS rectangle, by screen (eidos_gl_set_screen_fill) */
     GLint b_src, b_win, b_dir, b_tint, b_rect;
     GLint u_ctex, u_rect;
-    GLuint ctex[2];                /* the canvas, and the layer over it (plat_gpu.h one_canvas) */
-    int cw[2], ch[2];              /* their sizes, 0: none uploaded */
-    SDL_Rect crect[2];             /* where each goes in the window, w 0: none */
+    GLuint ctex[3];                /* the canvas, and the layer over it (plat_gpu.h one_canvas) */
+    int cw[3], ch[3];              /* their sizes, 0: none uploaded */
+    SDL_Rect crect[3];             /* where each goes in the window, w 0: none */
     GLuint fbo, btex[2];           /* the blur targets */
     int bw, bh;
     /* The last live world, kept for the modals: an app (the Bag, the
@@ -1068,8 +1068,8 @@ EidosGl *eidos_gl_create(SDL_Window *window)
         g_one.u_ctex = g->glGetUniformLocation(g_one.progu, "ctex");
         int i;
 
-        glGenTextures(2, g_one.ctex);
-        for (i = 0; i < 2; i++) {
+        glGenTextures(3, g_one.ctex);
+        for (i = 0; i < 3; i++) {
             glBindTexture(GL_TEXTURE_2D, g_one.ctex[i]);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -1109,7 +1109,7 @@ void eidos_gl_destroy(EidosGl *g)
         g_panel.prog = 0;
 
         if (g_one.ctex[0] != 0) {
-            glDeleteTextures(2, g_one.ctex);
+            glDeleteTextures(3, g_one.ctex);
         }
         if (g_one.btex[0] != 0) {
             glDeleteTextures(2, g_one.btex);
@@ -1643,9 +1643,9 @@ void eidos_gl_one_box(EidosGl *g, const SDL_Rect *box)
 void eidos_gl_one_canvas(EidosGl *g, int layer, const unsigned char *rgba, int w, int h,
                          const SDL_Rect *rect)
 {
-    const int n = layer != 0;
+    const int n = layer;
 
-    if (g == NULL || g_one.ctex[n] == 0) {
+    if (g == NULL || n < 0 || n >= 3 || g_one.ctex[n] == 0) {
         return;
     }
     if (rect == NULL || w <= 0 || h <= 0) {
@@ -2107,6 +2107,7 @@ static void draw_scene(EidosGl *g, int out_w, int out_h, const SDL_Rect dst[2])
     }
     if (!g_one.on) {
         draw_frame(g, out_w, out_h, dst);
+        one_canvas(g, 2, out_w, out_h);
         return;
     }
     if (g_one.world) {
@@ -2140,6 +2141,7 @@ static void draw_scene(EidosGl *g, int out_w, int out_h, const SDL_Rect dst[2])
     }
     one_canvas(g, 0, out_w, out_h);
     one_canvas(g, 1, out_w, out_h);
+    one_canvas(g, 2, out_w, out_h);
 }
 
 /*

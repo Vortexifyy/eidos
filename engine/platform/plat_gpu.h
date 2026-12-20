@@ -39,7 +39,8 @@ typedef struct EidosGpuOps {
                     int hide_2d, int blur, int no_fade);
     /* layer 0: the interface canvas; layer 1: a second one drawn over it the same way
      * (engine/ui/ui.c steady_over: parts at the interface's own scale while the canvas has the
-     * game's text scale).  rect NULL: that layer is not drawn. */
+     * game's text scale). Layer 2: encounter-counter HUD in any layout.
+     * rect NULL: that layer is not drawn. */
     void (*one_canvas)(EidosGpu *g, int layer, const unsigned char *rgba, int w, int h,
                        const SDL_Rect *rect);
     void (*one_bottom)(EidosGpu *g, int px);

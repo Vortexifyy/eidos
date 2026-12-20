@@ -146,6 +146,19 @@ Saves are stored in `profiles/Black/saves` and `profiles/White/saves` inside you
 - **macOS:** `~/Library/Application Support/eidos`
 - **Linux:** `~/.local/share/eidos`
 
+### Encounter counter
+
+Settings > Extras > Encounter counter enables both tracking and the on-screen
+total. Set encounter count lets you enter an existing hunt total (enter 0 to
+reset it). Each game profile keeps its own `encounter-counter.txt` in the
+saves folder, independently of in-game saves. Turning the counter off pauses
+tracking without losing the total.
+
+Wild battles count the opposing Pokemon at battle start (including double
+encounters); scripted gifts and hatched eggs count once when received or
+hatched. Trainer battles, trades and catches of already-counted wild Pokemon
+do not add to the total. The counter is independent of the shiny odds mod.
+
 ### Default Controls
 
 | DS Input | Keyboard / Mouse | DS Input | Keyboard / Mouse |

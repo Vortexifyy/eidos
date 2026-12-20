@@ -46,6 +46,7 @@
  * part of the mod ABI.
  */
 #include "mod_event.h"
+#include "encounter_counter.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -532,6 +533,7 @@ static int run_handlers(u32 kind, BwEventPayload *payload)
     if (g_forward != NULL && !refused && kind < BW_EVENT_SCRIPT_DONE) {
         g_forward(payload, payload->h.size);
     }
+    if (!refused) bw_encounter_counter_event(&payload->h);
     return refused;
 }
 

@@ -82,6 +82,7 @@
 #include "mod_handoff.h"
 #include "mod_hooks.h"
 #include "mod_loader.h"
+#include "encounter_counter.h"
 #include "bw_limits.h"
 #include "battle_handlers.h"
 #include "battle_gimmick.h"
@@ -3786,7 +3787,8 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
     }
     /* The save slot in force is the backup chip's file (sdk/save_slots.h);
      * a multiplayer game holds its own file and keeps it. */
-    if (bw_slots_try_boot()) {
+    const int preview_save = bw_slots_try_boot();
+    if (preview_save) {
         /* the style chooser's preview: its save, held in memory, through
          * this restart too */
     } else if (bw_mp_state() == BW_MP_OFF || bw_mp_state() == BW_MP_ENDED) {
@@ -3794,6 +3796,11 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
     }
 #if EIDOS_BOOT_SDL
     bw_mod_net_control_set_port(eidos_settings_net_control_port());
+#endif
+#if EIDOS_BOOT_SDL
+    if (g_run.want_window) {
+        bw_encounter_counter_open(bw_save_dir(), !preview_save);
+    }
 #endif
     /* The player's own mod list: the menu's record restores the roots the
      * player chose, before the loader reads them (sdk/mod_menu.h). */
@@ -3900,6 +3907,12 @@ static void boot_run_restart(void)
            g_run_next == BOOT_RUN_MENU ? "the title menu" :
            "the title screen", (unsigned)bw_input_frame_number());
     fflush(stdout);
+    /* Stop the old game and unload its mods before resetting RAM or
+     * installing the new run's hooks. Otherwise every soft reset appends
+     * another copy of the same hooks and the loader eventually runs out
+     * of slots. The built-in shiny RNG deliberately lives in host memory. */
+    bw_os_stop_threads();
+    bw_mod_loader_stop_all();
     /* The image is in place before the reset, which copies it into main
      * RAM, binds the names and relocates the pointers. */
     bw_data_install(&bw_arm9_data, sizeof(void *) > 4 ? BW_DATA_ALLOW_UNRELOCATED : 0);
