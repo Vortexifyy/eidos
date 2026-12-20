@@ -1680,7 +1680,7 @@ static void counter_hud(EidosPlatform *p, int ow, int oh)
         int edge = y == 0 || y == COUNTER_HUD_H - 1 ||
                    x == 0 || x == COUNTER_HUD_W - 1;
         px[0] = edge ? 78 : 16; px[1] = edge ? 93 : 24;
-        px[2] = edge ? 108 : 35; px[3] = 236;
+        px[2] = edge ? 108 : 35; px[3] = 255;
     }
     for (i = 0; text[i] && 5 + (i + 1) * EIDOS_FONT_ADVANCE < COUNTER_HUD_W; i++) {
         const u8 *glyph = eidos_font_glyph((u32)text[i]);
@@ -1709,7 +1709,7 @@ static void counter_hud(EidosPlatform *p, int ow, int oh)
                 p->counter_hud_count = count;
                 p->counter_hud_unsaved = unsaved;
             }
-            SDL_SetTextureBlendMode(p->counter_tex, SDL_BLENDMODE_BLEND);
+            /* The HUD is opaque; no texture-blend API is needed in the wasm host. */
             SDL_SetTextureScaleMode(p->counter_tex, SDL_SCALEMODE_NEAREST);
             SDL_RenderTexture(p->renderer, p->counter_tex, NULL, &dst);
         }
