@@ -159,6 +159,16 @@ encounters); scripted gifts and hatched eggs count once when received or
 hatched. Trainer battles, trades and catches of already-counted wild Pokemon
 do not add to the total. The counter is independent of the shiny odds mod.
 
+### Testing the Gen 5 shiny-hunt changes
+
+Set Gen 5 Shiny Control to 1/8, enable the encounter counter, save before
+choosing a starter and soft-reset (L + R + Start + Select) between attempts.
+The counter should rise by one for the starter, and not for the rival.
+The loader diagnostic should show one advancing `gen5 shiny-roll n=...`
+per starter with different draws, one hook installation per run, and no
+new independent-RNG seed while the executable remains open. Close and
+reopen the game to check that the encounter count remains saved.
+
 ### Default Controls
 
 | DS Input | Keyboard / Mouse | DS Input | Keyboard / Mouse |
