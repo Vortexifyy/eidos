@@ -58,6 +58,19 @@ static u32 gen5_logic_odds_denominator(int choice)
     return denominators[choice];
 }
 
+/* The diagnostic roll is the actual uniform 16-bit draw, not the PID XOR
+ * after we have forced the shiny bit. All supported denominators divide
+ * 65536 exactly, so roll < threshold has precisely the configured odds. */
+static u32 gen5_logic_roll_value(u32 draw)
+{
+    return draw >> 16;
+}
+
+static u32 gen5_logic_roll_threshold(u32 denominator)
+{
+    return 65536u / denominator;
+}
+
 static int gen5_logic_is_shiny(u32 ot_id, u32 personality)
 {
     u32 key = (ot_id >> 16) ^ (ot_id & 0xFFFFu);

@@ -1647,7 +1647,7 @@ static void counter_hud(EidosPlatform *p, int ow, int oh)
     int unsaved = bw_encounter_counter_unsaved();
     int k = oh >= 900 ? 3 : oh >= 450 ? 2 : 1;
     SDL_Rect rect;
-    if (!bw_encounter_counter_enabled() || ow < 1 || oh < 1) {
+    if (!bw_encounter_counter_hud_visible() || ow < 1 || oh < 1) {
         if (p->gl) eidos_gpu_one_canvas(p->gl, 2, NULL, 0, 0, NULL);
         return;
     }

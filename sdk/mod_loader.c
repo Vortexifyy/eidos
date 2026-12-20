@@ -887,7 +887,7 @@ static void loader_install_overrides(BwModLoaderMod *m)
     u32 count = bw_mod_manifest_override_count(m->manifest);
     u32 i;
 
-    loader_diag(m->root, "override-install-begin mod=%s count=%lu", m->name, (unsigned long)count);
+    if (!m->gen5_builtin) loader_diag(m->root, "override-install-begin mod=%s count=%lu", m->name, (unsigned long)count);
     /* The trainer guard is required even for already-installed 0.4.4
      * manifests. Fail closed rather than apply odds to NPC parties if the
      * trainer slot is not available in this game build. */
@@ -904,7 +904,6 @@ static void loader_install_overrides(BwModLoaderMod *m)
         m->overrides[m->override_count].addr = TRAINER_BUILD_PARTY;
         m->overrides[m->override_count].fn = guard;
         m->override_count++;
-        loader_diag(m->root, "trainer-guard-installed addr=%08X", TRAINER_BUILD_PARTY);
     }
     for (i = 0; i < count; i++) {
         const BwModOverride *o;
@@ -934,13 +933,14 @@ static void loader_install_overrides(BwModLoaderMod *m)
                     "installed\n", m->name, o->region, o->addr);
             continue;
         }
-        loader_diag(m->root, "override-installed mod=%s symbol=%s region=%08X addr=%08X mode=%d", m->name, o->symbol, o->region, o->addr, o->mode);
+        if (!m->gen5_builtin) loader_diag(m->root, "override-installed mod=%s symbol=%s region=%08X addr=%08X mode=%d", m->name, o->symbol, o->region, o->addr, o->mode);
         m->overrides[m->override_count].region = o->region;
         m->overrides[m->override_count].addr = o->addr;
         m->overrides[m->override_count].fn = fn;
         m->override_count++;
     }
-    loader_diag(m->root, "override-install-end mod=%s installed=%lu", m->name, (unsigned long)m->override_count);
+    if (!m->gen5_builtin)
+        loader_diag(m->root, "override-install-end mod=%s installed=%lu", m->name, (unsigned long)m->override_count);
     /* The ARM9's stored code pointers were written at the reset, before any
      * mod was loaded, so they hold the build's own functions.  Now that this
      * mod's hooks are in the registry, put them there (sdk/armdata.c).  An
@@ -948,6 +948,9 @@ static void loader_install_overrides(BwModLoaderMod *m)
      * they are asked too: an overlay may have loaded before this mod. */
     bw_arm9_resolve_code_pointers();
     bw_ovl_resolve_code_pointers();
+    if (m->gen5_builtin)
+        loader_diag(m->root, "gen5 hooks-ready installed=%lu/%lu",
+                    (unsigned long)m->override_count, (unsigned long)count + 1ul);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1048,7 +1051,8 @@ static int loader_load(u32 index)
     if (root == NULL) {
         return 0;
     }
-    loader_diag(root, "load-begin mod-dir=%s root=%s host-port=%s host-api=%u", dir_name != NULL ? dir_name : "(null)", root, BW_MOD_PORT_VERSION, (unsigned int)BW_MOD_API_VERSION);
+    if (dir_name == NULL || strcmp(dir_name, "Gen 5 Shiny Control") != 0)
+        loader_diag(root, "load-begin mod-dir=%s root=%s host-port=%s host-api=%u", dir_name != NULL ? dir_name : "(null)", root, BW_MOD_PORT_VERSION, (unsigned int)BW_MOD_API_VERSION);
     label = mod_label(dir_name, root);
     slot = loader_free_slot();
     if (slot < 0) {
@@ -1202,7 +1206,6 @@ static int loader_load(u32 index)
         library = NULL;
         gen5_builtin_root = m->root;
         gen5_builtin_ns = m->ns;
-        loader_diag(root, "using-builtin-gen5-shiny mod=%s (game address space; independent RNG)", m->name);
     } else if (bw_mod_wasm_is_module(m->path)) {
         char why[256];
 
@@ -1397,7 +1400,8 @@ static int loader_load(u32 index)
         return 0;
     }
     m->started = 1;
-    loader_diag(root, "mod-start-succeeded mod=%s api=%u", m->name, (unsigned int)m->host.api);
+    if (!m->gen5_builtin)
+        loader_diag(root, "mod-start-succeeded mod=%s api=%u", m->name, (unsigned int)m->host.api);
     {
         u32 i;
 

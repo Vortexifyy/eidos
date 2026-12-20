@@ -8,6 +8,7 @@
 static char g_path[2048];
 static unsigned g_count;
 static int g_ready, g_enabled = 1, g_track, g_unsaved;
+static int g_battle_visible, g_pending_starter;
 
 static int persist(void)
 {
@@ -28,6 +29,7 @@ void bw_encounter_counter_open(const char *save_dir, int track)
         if (n < 0 || (size_t)n >= sizeof path) path[0] = '\0';
     }
     g_track = track != 0;
+    g_battle_visible = g_pending_starter = 0;
     /* A reset of the game must not reset a hunt in the host. */
     if (g_ready && strcmp(g_path, path) == 0) return;
     snprintf(g_path, sizeof g_path, "%s", path);
@@ -50,12 +52,17 @@ void bw_encounter_counter_open(const char *save_dir, int track)
 
 int bw_encounter_counter_available(void) { return g_ready; }
 int bw_encounter_counter_enabled(void) { return g_ready && g_enabled; }
+int bw_encounter_counter_hud_visible(void)
+{
+    return g_ready && g_track && g_enabled && g_battle_visible;
+}
 unsigned bw_encounter_counter_count(void) { return g_count; }
 int bw_encounter_counter_unsaved(void) { return g_unsaved; }
 
 int bw_encounter_counter_set_enabled(int enabled)
 {
     g_enabled = enabled != 0;
+    if (!g_enabled) g_battle_visible = g_pending_starter = 0;
     return persist();
 }
 
@@ -78,18 +85,35 @@ void bw_encounter_counter_event(const struct BwEvent *event)
 {
     unsigned n = 0;
     const BwEvent *h = (const BwEvent *)event;
-    if (!g_ready || !g_track || !g_enabled || !h) return;
+    if (!g_ready || !g_track || !h) return;
+    /* End the display even if the counter was toggled off mid-battle. */
+    if (h->kind == BW_EVENT_BATTLE_END || h->kind == BW_EVENT_WHITEOUT ||
+        h->kind == BW_EVENT_ROUTE_CHANGE) {
+        g_battle_visible = g_pending_starter = 0;
+        return;
+    }
+    if (!g_enabled) return;
     /* Count the opposing Pokemon once when their encounter begins, not
      * when a shiny PID is evaluated or again when a catch is stored. */
     if (h->kind == BW_EVENT_BATTLE_START && h->size == sizeof(BwBattleStart)) {
         const BwBattleStart *b = (const BwBattleStart *)h;
         if (b->wild) n = b->format == BW_FORMAT_DOUBLE ? 2u :
                          b->format == BW_FORMAT_TRIPLE ? 3u : 1u;
+        /* A starter is counted when received, just before the first rival
+         * battle. Show that already-counted encounter once, not the rival's
+         * Pokemon or later trainer battles. */
+        g_battle_visible = n != 0 || g_pending_starter;
+        g_pending_starter = 0;
     } else if (h->kind == BW_EVENT_MON_RECEIVE && h->size == sizeof(BwMonReceive)) {
         const BwMonReceive *m = (const BwMonReceive *)h;
         /* The starter is a scripted gift; do not count trades or captures.
          * Eggs count when hatched (when their shiny is revealed). */
-        if (m->species && m->source == BW_RECEIVE_GIFT) n = 1;
+        if (m->species && m->source == BW_RECEIVE_GIFT) {
+            n = 1;
+            g_pending_starter = !m->to_box && m->mon.place == BW_MON_PARTY &&
+                m->mon.slot == 0 && m->level == 5 &&
+                (m->species == 495 || m->species == 498 || m->species == 501);
+        }
     } else if (h->kind == BW_EVENT_EGG_HATCH && h->size == sizeof(BwEggHatch)) {
         n = ((const BwEggHatch *)h)->species != 0;
     }

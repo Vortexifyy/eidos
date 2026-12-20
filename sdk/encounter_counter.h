@@ -5,6 +5,8 @@
 void bw_encounter_counter_open(const char *save_dir, int track);
 int bw_encounter_counter_available(void);
 int bw_encounter_counter_enabled(void);
+/* Only the battle associated with a counted encounter displays the HUD. */
+int bw_encounter_counter_hud_visible(void);
 unsigned bw_encounter_counter_count(void);
 int bw_encounter_counter_unsaved(void);
 int bw_encounter_counter_set_enabled(int enabled);

@@ -164,10 +164,21 @@ do not add to the total. The counter is independent of the shiny odds mod.
 Set Gen 5 Shiny Control to 1/8, enable the encounter counter, save before
 choosing a starter and soft-reset (L + R + Start + Select) between attempts.
 The counter should rise by one for the starter, and not for the rival.
-The loader diagnostic should show one advancing `gen5 shiny-roll n=...`
-per starter with different draws, one hook installation per run, and no
-new independent-RNG seed while the executable remains open. Close and
-reopen the game to check that the encounter count remains saved.
+The HUD appears during the counted wild battle or the first battle after
+receiving the starter; it hides on battle end and never shows on the field.
+Other gifts and eggs still count, and the total is visible in Settings.
+Release the reset chord before pressing it again; keys held at a restart
+are ignored until released so a single press cannot cause repeated reloads.
+
+The loader diagnostic now prints one decimal roll per custom shiny check,
+e.g. `gen5 shiny-roll species=501 odds=1/8 roll=8192 threshold=8192 shiny=false miss_by=1`.
+A roll strictly below the threshold wins (0–65535; threshold 128 at 1/512,
+8192 at 1/8, and 65536 at 1/1); `miss_by` is the distance from the largest
+winning value, or zero on a hit. These are the real independent RNG rolls,
+not the PID XOR after forcing a shiny. A compact `gen5 hooks-ready` line
+marks each reload, with `gen5 rng-ready` only once per process. If the Windows
+game crashes, check for `eidos_crash.log` in the executable's working folder.
+Close and reopen the game to check that the encounter count remains saved.
 
 ### Default Controls
 

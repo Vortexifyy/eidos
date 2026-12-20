@@ -15,13 +15,31 @@ int main(void)
         for (i = 0; i < 4096; ++i) {
             uint32_t draw = gen5_logic_random_next(&state);
             if (draw != gen5_logic_random_next(&same)) return 1;
-            if (draw % 8u == 0u) ++hits;
+            if (gen5_logic_roll_value(draw) < gen5_logic_roll_threshold(8u)) ++hits;
         }
         if (hits < 400 || hits > 625) {
             fprintf(stderr, "Shiny RNG 1/8 distribution failed: %u/4096\n", hits);
             return 1;
         }
         printf("Shiny RNG 1/8 distribution: %u/4096\n", hits);
+    }
+    /* Count every possible 16-bit result for each tested odds setting.
+     * The printed threshold must describe the exact RNG comparison. */
+    {
+        int choice;
+        for (choice = 0; choice < 12; ++choice) {
+            u32 denom = gen5_logic_odds_denominator(choice);
+            u32 threshold = gen5_logic_roll_threshold(denom);
+            u32 roll, wins = 0;
+            for (roll = 0; roll < 65536u; ++roll) {
+                if (gen5_logic_roll_value((roll << 16) | 0xFFFFu) < threshold)
+                    ++wins;
+            }
+            if (wins != 65536u / denom || wins * denom != 65536u) return 1;
+        }
+        if (gen5_logic_roll_threshold(8u) != 8192u ||
+            gen5_logic_roll_threshold(512u) != 128u ||
+            gen5_logic_roll_threshold(1u) != 65536u) return 1;
     }
     /* The mod-menu choice is zero-based: the twelfth entry is guaranteed. */
     if (gen5_logic_odds_denominator(0) != 8192u ||

@@ -409,12 +409,42 @@ static void test_restart(void)
     BW_CHECK_EQ("after the restart: the later press comes", keyinput(), 0x03FE);
 }
 
+static void test_restart_held_host(void)
+{
+    BwInputState host = {0};
+    const u32 chord = BW_KEY_L | BW_KEY_R | BW_KEY_START | BW_KEY_SELECT;
+
+    start();
+    host.buttons = chord;
+    bw_input_set_host(&host);
+    bw_input_frame();
+    BW_CHECK_EQ("reset chord reaches first run", bw_input_player_buttons(), chord);
+    bw_input_restart();
+    bw_input_frame();
+    BW_CHECK_EQ("held reset chord hidden", keyinput(), 0x03FF);
+    bw_input_set_host(&host);
+    bw_input_frame();
+    BW_CHECK_EQ("held reset chord still hidden", bw_input_player_buttons(), 0);
+    host.buttons = chord | BW_KEY_A;
+    bw_input_set_host(&host);
+    bw_input_frame();
+    BW_CHECK_EQ("new keys work during reset release gate", keyinput(), 0x03FE);
+    host.buttons = 0;
+    bw_input_set_host(&host);
+    bw_input_frame();
+    host.buttons = chord;
+    bw_input_set_host(&host);
+    bw_input_frame();
+    BW_CHECK_EQ("reset chord rearmed after release", bw_input_player_buttons(), chord);
+}
+
 int main(void)
 {
     test_registers();
     test_game_reads();
     test_script();
     test_restart();
+    test_restart_held_host();
     test_touch_merge();
     test_names();
     test_divider();

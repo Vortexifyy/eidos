@@ -54,6 +54,7 @@ typedef struct InputEvent {
 static struct {
     BwInputState host;
     BwInputState current;
+    u32 restart_held; /* physical keys held when the previous run ended */
 
     u32 frame;
     u32 seq;
@@ -170,14 +171,14 @@ void bw_input_set_host_mask(u32 mask)
 
 u32 bw_input_player_buttons(void)
 {
-    return (g_in.host.buttons | g_in.s_buttons) & BW_KEY_ALL;
+    return ((g_in.host.buttons & ~g_in.restart_held) | g_in.s_buttons) & BW_KEY_ALL;
 }
 
 static void merge(void)
 {
     BwInputState *c = &g_in.current;
 
-    c->buttons = (((g_in.host.buttons | g_in.s_buttons) & ~g_host_mask) | inject_mask()) &
+    c->buttons = ((((g_in.host.buttons & ~g_in.restart_held) | g_in.s_buttons) & ~g_host_mask) | inject_mask()) &
                  BW_KEY_ALL;
     if (g_in.s_touch) {
         c->touch = 1;
@@ -207,6 +208,8 @@ void bw_input_set_host(const BwInputState *s)
         g_in.host = *s;
     else
         memset(&g_in.host, 0, sizeof g_in.host);
+    /* Each old key is rearmed only by a physical release. */
+    g_in.restart_held &= g_in.host.buttons;
 }
 
 static void write_hardware(void)
@@ -679,6 +682,10 @@ void bw_input_restart(void)
     g_in.s_buttons = 0;
     g_in.s_touch = 0;
     memset(g_in.i_hold, 0, sizeof g_in.i_hold);
+    /* At 4x a held reset chord can otherwise trigger several full reloads
+     * before the player can release it. Never replay pre-reset host keys. */
+    g_in.restart_held = g_in.host.buttons;
+    merge();
 }
 
 u32 bw_input_frame_number(void)
