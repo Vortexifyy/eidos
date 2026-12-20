@@ -1,0 +1,75 @@
+name: Package tested Eidos Gen 5 for G1R
+
+# Preserve the already-tested executable: this is a packaging job, not a
+# recompilation. The artifact is pinned to the successful test run.
+on:
+  push:
+    branches: [feature/gen5-shiny-odds-locks]
+    paths: ['.github/workflows/g1r-gen5-package.yml']
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: eidos-windows-fast-forward-test
+          run-id: 50579161724
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Verify and package the tested engine with fixed 1/512 settings
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          src = pathlib.Path("tested/eidos-standalone-0.2.10-ff-test-windows.zip")
+          expected = "eb5ea4c8c73f55e98ced97b6be00d12402bdcc119e7f0d292215adfad0cf6a7d"
+          assert hashlib.sha256(src.read_bytes()).hexdigest() == expected, "Wrong tested build"
+          out = pathlib.Path("dist")
+          out.mkdir()
+          zip_path = out / "eidos-g1r-gen5-0.2.10-windows.zip"
+          mod = "mods/gen5-shiny-control/"
+          replace = {mod + f: pathlib.Path(mod + f).read_bytes()
+                     for f in ("settings.txt", "eidos_mod.txt", "README.md")}
+          with zipfile.ZipFile(src) as source, zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as dest:
+              assert source.testzip() is None
+              names = set(source.namelist())
+              assert {"eidos.exe", "SDL3.dll", "LEGAL.md", "LICENSE", mod + "gen5_shiny_control.dll"} <= names
+              assert set(replace) <= names
+              for item in source.infolist():
+                  # The test package contains only the engine and mod, not game data.
+                  assert not item.filename.lower().endswith((".nds", ".sav", ".gba"))
+                  assert not item.filename.startswith(("saves/", "extract/", "profiles/"))
+                  data = replace.get(item.filename)
+                  if data is None:
+                      data = source.read(item.filename)
+                  dest.writestr(item, data)
+          with zipfile.ZipFile(src) as source, zipfile.ZipFile(zip_path) as package:
+              assert package.testzip() is None
+              assert len(package.namelist()) == len(set(package.namelist()))
+              assert package.read("eidos.exe") == source.read("eidos.exe")
+              assert package.read(mod + "gen5_shiny_control.dll") == source.read(mod + "gen5_shiny_control.dll")
+              assert b'4 4 4 ?shiny.odds!=4' in package.read(mod + "settings.txt")
+          checksum = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          (out / "SHA256SUMS.txt").write_text(f"{checksum}  {zip_path.name}\n")
+          print(checksum)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eidos-g1r-gen5-package
+          path: dist/*
+          if-no-files-found: error
+      - name: Publish pinned G1R engine component
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create g1r-gen5-512-2026.12.19 dist/* \
+            --target "$GITHUB_SHA" \
+            --title "G1R Eidos 0.2.10 – Gen 5 1/512" \
+            --notes "ROM-free package of the tested Eidos Windows engine from run 50579161724, with the fixed 1/512 Gen 5 mod included. The engine binary is unchanged; the G1R launcher provisions the mod into the player profiles. Includes independent RNG, trainer exclusion, battle-only encounter counter and reset input release gate. Black starter behavior validated; White and late-game encounters require gameplay testing." \
+            --prerelease

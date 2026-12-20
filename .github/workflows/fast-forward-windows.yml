@@ -17,6 +17,7 @@ on:
       # a fresh executable, not just the mod-only package.
       - '.github/workflows/gen5-shiny-mod.yml'
       - '.github/workflows/fast-forward-windows.yml'
+      - '.github/workflows/g1r-gen5-package.yml'
   workflow_dispatch:
 
 permissions:
